@@ -2,6 +2,6 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "simorex-skills",
   "version": "0.2.0",
-  "description": "A collection of agent skills for GitHub Copilot CLI.",
+  "description": "A collection of reusable agent skills for GitHub Copilot CLI, Claude Code, and the Agent Skills CLI.",
   "repository": "https://github.com/simorex80/skills"
 }
