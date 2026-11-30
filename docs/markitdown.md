@@ -58,4 +58,4 @@ MarkItDown runs with the agent's OS privileges. The worker's Linux resource limi
 python -m unittest discover -s skills/markitdown/tests -v
 ```
 
-These are offline unit tests, using mocks rather than the installed Microsoft converter. CI separately installs MarkItDown and runs real converter smoke tests covering all supported extensions, single-file publication, and batch resume. See [the workflow](../.github/workflows/skill-tests.yml).
+These are offline unit tests, using mocks rather than the installed Microsoft converter. CI separately installs MarkItDown and runs real converter smoke tests on Linux (Python 3.10 through 3.14) and Windows (Python 3.14), covering all supported extensions, single-file publication, and batch resume. See [the workflow](../.github/workflows/skill-tests.yml).

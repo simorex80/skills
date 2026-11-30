@@ -8,6 +8,13 @@ on:
       - '.github/plugin/marketplace.json'
       - '.claude-plugin/marketplace.json'
       - '.github/workflows/skills-distribution.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - '.github/plugin/marketplace.json'
+      - '.claude-plugin/marketplace.json'
+      - '.github/workflows/skills-distribution.yml'
   schedule:
     - cron: '23 6 * * 1'
   workflow_dispatch:
@@ -17,6 +24,10 @@ on:
         type: boolean
         required: false
         default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

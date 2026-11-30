@@ -1,6 +1,6 @@
 # Agent Skills
 
-Reusable skills for GitHub Copilot CLI. Each skill provides instructions to the agent and a small local helper. This repository does **not** store project memory or user credentials.
+Reusable skills for GitHub Copilot CLI, Claude Code, and the Agent Skills CLI (`skills.sh`). Each skill provides instructions to the agent and a small local helper. This repository does **not** store project memory or user credentials.
 
 ## Skills
 
@@ -136,6 +136,18 @@ Treat missing scanner evidence as incomplete. The [CI workflow](.github/workflow
 
 ## Development and tests
 
+Run all local syntax and unit test suites with the unified helper script:
+
+```sh
+./scripts/test-all.sh
+```
+
+```powershell
+.\scripts\test-all.ps1
+```
+
+Or run each suite individually (on Windows, use `py -3` if `python` is not on your `PATH`):
+
 ```sh
 python -m unittest discover -s skills/remote-llm-wiki/tests -v
 python -m unittest discover -s skills/markitdown/tests -v
@@ -150,6 +162,6 @@ The [skill distribution workflow](.github/workflows/skills-distribution.yml) che
 
 To **attempt** skills.sh indexing manually, open **Actions → Skill distribution → Run workflow**, select `main`, enable **request_indexing**, and run it. This makes one additional installation from the public GitHub repository with telemetry suppression flags disabled. GitHub Actions is still a CI environment, so skills.sh may disregard the event; neither a green workflow nor this input guarantees catalog listing. Leave the option unchecked for routine checks. Do not schedule indexing requests.
 
-To contribute a new skill, follow [AGENTS.md](AGENTS.md): create `skills/<name>/SKILL.md` with matching `name` and a meaningful `description`, add any runtime-specific helpers and tests, and document prerequisites. Each skill is independently distributed as a plugin using its own `plugin.json` and `.claude-plugin/plugin.json`, plus an entry in both marketplace catalogs. Keep each plugin version aligned across its two manifests and omit it from both marketplace entries. The distribution checks discover skill directories automatically, but each new skill still needs appropriate behavioral and integration CI for its runtime. Keep operational instructions in SKILL.md and tutorials in `docs/` or `examples/`.
+To contribute a new skill, follow [AGENTS.md](AGENTS.md) and the [new-skill checklist](docs/creating-a-skill.md): create `skills/<name>/SKILL.md` with matching `name` and a meaningful `description`, add any runtime-specific helpers and tests, and document prerequisites. Each skill is independently distributed as a plugin using its own `plugin.json` and `.claude-plugin/plugin.json`, plus an entry in both marketplace catalogs. Keep each plugin version aligned across its two manifests and omit it from both marketplace entries. The distribution checks discover skill directories automatically, but each new skill still needs appropriate behavioral and integration CI for its runtime. Keep operational instructions in SKILL.md and tutorials in `docs/` or `examples/`.
 
 [GitHub Copilot CLI plugin documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing) · [Microsoft MarkItDown](https://github.com/microsoft/markitdown)
