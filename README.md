@@ -154,7 +154,9 @@ python -m unittest discover -s skills/markitdown/tests -v
 python -m unittest discover -s tests -v
 ```
 
-The unit and regression tests run without GitHub credentials or an installed MarkItDown converter. [GitHub Actions](.github/workflows/skill-tests.yml) separately installs MarkItDown and document-generation dependencies to run real converter integration smoke tests across its supported Python versions.
+The [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) discovers `unittest` suites in `skills/<name>/tests/` next to a `SKILL.md`. It runs each suite from its own skill directory on Python 3.14 and reports the aggregate `Marketplace tests passed` check. To run the same discovery locally with Python 3.12 or newer, use `python .github/scripts/run_marketplace_tests.py`.
+
+The unit and regression tests run without GitHub credentials or an installed MarkItDown converter. CI also runs the skill-specific runtime matrices, native launcher smoke tests, and real converter integration smoke tests with the MarkItDown and document-generation dependencies installed.
 
 The root `tests/` suite checks marketplace metadata and shared skill documentation requirements without importing plugin code. Tests that exercise plugin code live in `skills/<name>/tests/`, including the Remote LLM Wiki check for its public example in the source checkout.
 

@@ -33,6 +33,8 @@ jobs:
       - name: Validate distributed skills
         env:
           SKILLEVALUATOR_REQUIRE_SEMGREP: '1'
+          PYTHONPATH: .github/scripts
+          PYTHONDONTWRITEBYTECODE: '1'
         run: |
           scanner_path="$(command -v skillspector)"
           export SKILLEVALUATOR_SKILLSPECTOR_PATH="$scanner_path"
@@ -43,31 +45,27 @@ jobs:
           import subprocess
           from pathlib import Path
 
-          root = Path("skills")
+          from marketplace_skills import skill_directories
+
           reports = Path(os.environ["RUNNER_TEMP"]) / "skillevaluator-reports"
           reports.mkdir()
-          if root.is_symlink():
-              raise SystemExit("The skills directory must not be a symbolic link.")
-          manifests = sorted(root.glob("*/SKILL.md"))
-          if not manifests:
-              raise SystemExit("No distributed skills found under skills/*/SKILL.md.")
+          try:
+              skills = skill_directories(Path("."))
+          except (OSError, ValueError) as error:
+              raise SystemExit(f"Marketplace skill discovery failed: {error}") from None
 
           checks = "schema,version,security,pii,license,code-integrity,dependency,unicode,quality,lint,harness"
           failed = False
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
               summary.write("## SkillEvaluator static validation\n\n")
-              for index, manifest in enumerate(manifests, start=1):
-                  name = html.escape(manifest.parent.name)
-                  if manifest.parent.is_symlink() or manifest.is_symlink() or not manifest.is_file():
-                      summary.write(f"- <code>{name}</code> · Invalid skill path\n")
-                      failed = True
-                      continue
+              for index, skill in enumerate(skills, start=1):
+                  name = html.escape(skill.name)
 
                   output_dir = reports / f"skill-{index}"
                   output_dir.mkdir()
                   with (output_dir / "scan.log").open("wb") as log:
                       result = subprocess.run(
-                          ["skillevaluator", "validate", str(manifest.parent), "--type", "skill",
+                          ["skillevaluator", "validate", str(skill), "--type", "skill",
                            "--tiers", "1", "--checks", checks, "--no-llm", "--continue-on-failure",
                            "-r", "json,markdown", "-o", str(output_dir)],
                           stdout=log, stderr=subprocess.STDOUT, check=False,

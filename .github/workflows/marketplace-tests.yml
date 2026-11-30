@@ -1,4 +1,4 @@
-name: Skill tests
+name: Marketplace tests
 
 on:
   push:
@@ -99,9 +99,23 @@ jobs:
       - name: Repository contract tests
         run: python -m unittest discover -s tests -v
 
-  skill-tests-passed:
-    name: Skill tests passed
-    needs: [skill-launchers, remote-llm-wiki, markitdown, regressions]
+  discovered-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Test marketplace discovery and runner
+        run: python -m unittest discover -s .github/tests -v
+      - name: Run discovered marketplace suites
+        run: python .github/scripts/run_marketplace_tests.py
+
+  marketplace-tests-passed:
+    name: Marketplace tests passed
+    needs: [skill-launchers, remote-llm-wiki, markitdown, regressions, discovered-tests]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -112,5 +126,6 @@ jobs:
             ${{ needs.skill-launchers.result == 'success'
                 && needs.remote-llm-wiki.result == 'success'
                 && needs.markitdown.result == 'success'
-                && needs.regressions.result == 'success' }}
+                && needs.regressions.result == 'success'
+                && needs.discovered-tests.result == 'success' }}
         run: test "$ALL_TESTS_PASSED" = true
