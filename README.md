@@ -93,10 +93,10 @@ Use Python 3.13 and [pipx](https://pipx.pypa.io/stable/installation/). Run `pipx
    pipx inject skillevaluator "semgrep==1.187.0"
    ```
 
-3. If `skillspector` is not already on your `PATH`, install the version used by CI in a separate pipx environment. This requires Git on your `PATH`.
+3. If `skillspector` is not already on your `PATH`, install the PyPI release used by CI in a separate pipx environment.
 
    ```sh
-   pipx install --python "$reviewPython" "git+https://github.com/NVIDIA/SkillSpector.git@v2.13.7"
+   pipx install --python "$reviewPython" "skillspector==2.13.7"
    ```
 
 4. Set up [Gitleaks 8.30.0](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0) for the `code-integrity` check. It is a standalone binary, not a pipx package.
@@ -132,7 +132,7 @@ skillevaluator validate ./skills/markitdown --tiers 1 --no-llm --continue-on-fai
 skillevaluator validate ./skills --tiers 1 --no-llm --continue-on-failure -r cli,json,markdown -o reports/skills
 ```
 
-Treat missing scanner evidence as incomplete. The [CI workflow](.github/workflows/skill-evaluator.yml) also blocks a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
+The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. It distinguishes passed, blocked, and incomplete scans in the job summary and stores per-skill logs and reports in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
 
 ## Development and tests
 
