@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from marketplace_skills import skill_directories
+from discover_skills import discover
 
 
 CHECKS = "schema,version,security,pii,license,code-integrity,dependency,unicode,quality,lint,harness"
@@ -78,10 +78,11 @@ def write_summary(summary_path: Path, outcomes: dict[str, list[str]]) -> None:
 
 
 def run(root: Path, reports: Path, summary: Path) -> int:
-    skills = skill_directories(root)
+    manifests = discover(root)
     reports.mkdir()
     outcomes: dict[str, list[str]] = {"Passed": [], "Blocked": [], "Incomplete": []}
-    for skill in skills:
+    for manifest in manifests:
+        skill = manifest.parent
         relative = skill.relative_to(root)
         name = relative.as_posix()
         status, detail, risk = scan_one(root, skill, reports / relative)

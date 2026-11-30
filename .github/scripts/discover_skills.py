@@ -6,7 +6,8 @@ def reject_link(path: Path) -> None:
         raise ValueError(f"Linked path is not a marketplace resource: {str(path)!r}")
 
 
-def skill_directories(root: Path) -> list[Path]:
+def discover(root: Path) -> list[Path]:
+    """Return the manifests of distributed skills, in path order."""
     skills = root / "skills"
     reject_link(skills)
     if not skills.is_dir():
@@ -20,7 +21,7 @@ def skill_directories(root: Path) -> list[Path]:
         manifest = candidate / "SKILL.md"
         reject_link(manifest)
         if manifest.is_file():
-            discovered.append(candidate)
+            discovered.append(manifest)
         elif manifest.exists():
             raise ValueError(f"Not a skill manifest: {str(manifest)!r}")
 

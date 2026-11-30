@@ -32,7 +32,7 @@ class MarketplaceTestRunnerTests(unittest.TestCase):
     def run_marketplace(self):
         scripts = self.root / ".github" / "scripts"
         scripts.mkdir(parents=True)
-        for name in ("marketplace_skills.py", "run_marketplace_tests.py"):
+        for name in ("discover_skills.py", "run_marketplace_tests.py"):
             self.assertTrue((SCRIPTS / name).is_file(), f"Missing CI script: {name}")
             shutil.copyfile(SCRIPTS / name, scripts / name)
         return subprocess.run(

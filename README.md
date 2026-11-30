@@ -132,7 +132,7 @@ skillevaluator validate ./skills/markitdown --tiers 1 --no-llm --continue-on-fai
 skillevaluator validate ./skills --tiers 1 --no-llm --continue-on-failure -r cli,json,markdown -o reports/skills
 ```
 
-The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. It distinguishes passed, blocked, and incomplete scans in the job summary and stores per-skill logs and reports in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
+The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. The scanner and marketplace test runner share [the same discovery module](.github/scripts/discover_skills.py) for `skills/*/SKILL.md`. The scan summary distinguishes passed, blocked, and incomplete scans, and per-skill logs and reports are available in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
 
 ## Development and tests
 

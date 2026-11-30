@@ -2,7 +2,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from marketplace_skills import reject_link, skill_directories
+from discover_skills import discover, reject_link
 
 
 def raise_walk_error(error: OSError) -> None:
@@ -27,7 +27,8 @@ def has_suite(skill: Path) -> bool:
 
 def main(root: Path) -> int:
     try:
-        suites = [skill for skill in skill_directories(root) if has_suite(skill)]
+        skills = (manifest.parent for manifest in discover(root))
+        suites = [skill for skill in skills if has_suite(skill)]
     except (OSError, ValueError) as error:
         print(f"Marketplace test discovery failed: {error}", file=sys.stderr)
         return 1
