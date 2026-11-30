@@ -86,7 +86,8 @@ Omit `version` from the plugin entries inside both marketplace catalogs:
 
 - [ ] Add a human guide in `docs/<name>.md` and safe examples in `examples/<name>/`.
 - [ ] Add automated tests in `skills/<name>/tests/` covering success, malformed input, failures, and trust/permission boundaries.
-- [ ] Add a dedicated job in [`.github/workflows/skill-tests.yml`](../.github/workflows/skill-tests.yml) for the skill's runtime(s).
+- [ ] Name offline `unittest` files `test_*.py` so [Marketplace tests](../.github/workflows/marketplace-tests.yml) discovers them on Python 3.14. For nested suites, use test packages with `__init__.py`.
+- [ ] Add a dedicated CI job for runtimes, dependencies, platforms, or smoke and integration tests not covered by the automatic suite. Name tests that need a separate environment so the offline runner does not pick them up.
 - [ ] Update [`README.md`](../README.md) and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## 4. Local verification

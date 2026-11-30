@@ -93,10 +93,10 @@ Use Python 3.13 and [pipx](https://pipx.pypa.io/stable/installation/). Run `pipx
    pipx inject skillevaluator "semgrep==1.187.0"
    ```
 
-3. If `skillspector` is not already on your `PATH`, install the version used by CI in a separate pipx environment. This requires Git on your `PATH`.
+3. If `skillspector` is not already on your `PATH`, install the PyPI release used by CI in a separate pipx environment.
 
    ```sh
-   pipx install --python "$reviewPython" "git+https://github.com/NVIDIA/SkillSpector.git@v2.13.7"
+   pipx install --python "$reviewPython" "skillspector==2.13.7"
    ```
 
 4. Set up [Gitleaks 8.30.0](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0) for the `code-integrity` check. It is a standalone binary, not a pipx package.
@@ -132,7 +132,7 @@ skillevaluator validate ./skills/markitdown --tiers 1 --no-llm --continue-on-fai
 skillevaluator validate ./skills --tiers 1 --no-llm --continue-on-failure -r cli,json,markdown -o reports/skills
 ```
 
-Treat missing scanner evidence as incomplete. The [CI workflow](.github/workflows/skill-evaluator.yml) also blocks a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
+The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. The scanner and marketplace test runner share [the same discovery module](.github/scripts/discover_skills.py) for `skills/*/SKILL.md`. The scan summary distinguishes passed, blocked, and incomplete scans, and per-skill logs and reports are available in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
 
 ## Development and tests
 
@@ -154,7 +154,9 @@ python -m unittest discover -s skills/markitdown/tests -v
 python -m unittest discover -s tests -v
 ```
 
-The unit and regression tests run without GitHub credentials or an installed MarkItDown converter. [GitHub Actions](.github/workflows/skill-tests.yml) separately installs MarkItDown and document-generation dependencies to run real converter integration smoke tests across its supported Python versions.
+The [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) discovers `unittest` suites in `skills/<name>/tests/` next to a `SKILL.md`. It runs each suite from its own skill directory on Python 3.14 and reports the aggregate `Marketplace tests passed` check. To run the same discovery locally with Python 3.12 or newer, use `python .github/scripts/run_marketplace_tests.py`.
+
+The unit and regression tests run without GitHub credentials or an installed MarkItDown converter. CI also runs the skill-specific runtime matrices, native launcher smoke tests, and real converter integration smoke tests with the MarkItDown and document-generation dependencies installed.
 
 The root `tests/` suite checks marketplace metadata and shared skill documentation requirements without importing plugin code. Tests that exercise plugin code live in `skills/<name>/tests/`, including the Remote LLM Wiki check for its public example in the source checkout.
 
