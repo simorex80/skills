@@ -6,7 +6,7 @@ import argparse
 import base64
 import json
 import re
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import subprocess
 import sys
 import time
@@ -645,10 +645,13 @@ def file_changes(plan: object, *, bootstrap: bool = False) -> dict[str, list[dic
 
 
 def _validate_wiki_update(host: str, repo: str, entries: dict[str, str | None], plan: dict) -> None:
-    files = {path for path, oid in entries.items() if oid is not None}
+    validate_update(entries, _snapshot_reader(host, repo, entries), plan)
+
+
+def validate_update(entries: dict[str, str | None], page: Callable[[str], str], plan: dict) -> None:
+    files = {path for path, identifier in entries.items() if identifier is not None}
     upsert = plan.get("upsert", {})
     delete = set(plan.get("delete", []))
-    page = _snapshot_reader(host, repo, entries)
 
     if "memory.yaml" not in files or not matches_default("memory.yaml", page("memory.yaml")):
         raise WikiError("memory.yaml differs from the supported V1 schema. "
@@ -731,7 +734,42 @@ def commit(host: str, repo: str, branch: str, sha: str, message: str, plan: obje
     return result
 
 
+def _load_plan(name: str) -> object:
+    if name == "-":
+        return json.load(sys.stdin.buffer, object_pairs_hook=unique_plan_keys)
+    with open(name, encoding="utf-8") as plan_file:
+        return json.load(plan_file, object_pairs_hook=unique_plan_keys)
+
+
+def _local_main(argv: list[str]) -> int:
+    from wiki_local import LocalWiki
+
+    parser = argparse.ArgumentParser(prog="wiki.py local", description="Work with a local LLM Wiki.")
+    parser.add_argument("--root", type=Path, required=True)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for command in ("init", "lint", "list"):
+        commands.add_parser(command)
+    commands.add_parser("read").add_argument("path")
+    commands.add_parser("apply").add_argument("--plan", required=True, help="UTF-8 JSON file, or - for stdin.")
+    args = parser.parse_args(argv)
+    try:
+        local = LocalWiki(args.root)
+        if args.command == "read":
+            sys.stdout.buffer.write(local.read(args.path).encode("utf-8"))
+        elif args.command == "apply":
+            print(json.dumps(local.apply(_load_plan(args.plan))))
+        else:
+            operation = {"init": local.init, "lint": local.lint, "list": local.list_files}
+            print(json.dumps(operation[args.command]()))
+    except (WikiError, OSError, ValueError) as exc:
+        print(f"remote-llm-wiki: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["local"]:
+        return _local_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", required=True, type=parse_host)
     parser.add_argument("--repo", required=True, type=parse_repo)
@@ -767,12 +805,7 @@ def main() -> int:
             content = read_file(args.host, args.repo, args.sha, args.path)
             sys.stdout.buffer.write(content.encode("utf-8"))
         else:
-            if args.plan == "-":
-                plan = json.load(sys.stdin.buffer, object_pairs_hook=unique_plan_keys)
-            else:
-                with open(args.plan, encoding="utf-8") as plan_file:
-                    plan = json.load(plan_file, object_pairs_hook=unique_plan_keys)
-            print(json.dumps(commit(args.host, args.repo, args.branch, args.sha, args.message, plan)))
+            print(json.dumps(commit(args.host, args.repo, args.branch, args.sha, args.message, _load_plan(args.plan))))
     except (WikiError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
         print(f"remote-llm-wiki: {exc}", file=sys.stderr)
         return 1
@@ -780,4 +813,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    sys.modules.setdefault("wiki", sys.modules[__name__])
     raise SystemExit(main())

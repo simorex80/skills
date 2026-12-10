@@ -4,13 +4,15 @@
 
 ## What it does
 
-Remote LLM Wiki lets people and agents share a project's knowledge through a **dedicated GitHub.com or GitHub Enterprise Server repository**, with no repository clone or checkout. Git stores the source documents and curated Markdown pages. The skill provides instructions for four workflows: **Init**, **Ingest**, **Query** and **Lint**.
+LLM Wiki curates original sources and Markdown pages through four workflows: **Init**, **Ingest**, **Query** and **Lint**. The existing plugin name is `remote-llm-wiki`.
 
-The skill **does not know which GitHub repository to use**. The consuming agent resolves the target GitHub host, `OWNER/REPO` and branch from trusted user input or its own approved project configuration. If the destination is unclear, the agent must ask instead of guessing. No repository URL, credentials or project-specific identity is embedded in this skill.
+- **Local:** The default for an unambiguous request about the current project's local memory is `docs/llm-wiki/`. The helper reads and updates working files, including uncommitted content, and never invokes Git or `gh`. Review, stage, commit and push manually. Local citations point to files, not immutable commits.
+- **GitHub:** Use a dedicated GitHub.com or GitHub Enterprise Server repository, without cloning it. The agent establishes the host, `OWNER/REPO` and branch from trusted context. Reads use a fixed commit SHA; authorized writes create one guarded commit. A failed remote operation never falls back to local.
 
 ## Prerequisites
 
-- Python 3.10+ and `gh` installed where Copilot runs.
+- Both backends require Python 3.10+. The remaining requirements apply only to GitHub.
+- `gh` installed where Copilot runs.
 - An authenticated `gh` identity for the target GitHub host with the needed access.
 - A dedicated memory repository with an existing branch and at least one commit; creating a repository or the first branch is **outside** this skill.
 - A writable branch for Init/Ingest when changes are requested. GitHub ACLs and branch protection always apply.
@@ -49,13 +51,17 @@ The plugin defines the fixed layout; teams add knowledge, not local schema rules
 
 See [prompt examples](../examples/remote-llm-wiki/prompts.md), including prompts that leave destination resolution to the consuming agent.
 
+In local mode, Init and Ingest report written and deleted files instead of
+committing. Changes are validated before writing, but an I/O error can leave a
+partial update. Query and Lint do not modify files in either mode.
+
 For manual execution, use `wiki.ps1` in PowerShell or `wiki.sh` in Bash. Follow the [launcher instructions](../skills/remote-llm-wiki/SKILL.md#run-the-helper) to let Copilot CLI save approval for the specific launcher. Shell approval does not authorize writes to the wiki.
 
 The skill intentionally declares no `allowed-tools`. In Claude Code and Copilot CLI that field pre-approves tools instead of restricting them, so the client keeps asking before each command. Static scanners may report this as a missing tool scope; it is an accepted trade-off.
 
 ### How ingestion works
 
-The agent reads relevant pages **at the same commit SHA** and proposes a single change plan. Each `raw/<name>.<ext>` pairs with `wiki/sources/<name>.md`, which links back to the original. Category pages are indexed under Sources, Entities, Concepts or Syntheses. Every ordinary write appends a dated log entry; a new source requires an `ingest` entry. With a matching manifest, existing findings do not block unrelated writes, but new findings do. GitHub writes are guarded by `expectedHeadOid`; on conflict, reread and recompute instead of replaying stale edits.
+The agent reads relevant pages (at the same commit SHA on GitHub) and proposes a single change plan. Each `raw/<name>.<ext>` pairs with `wiki/sources/<name>.md`, which links back to the original. Category pages are indexed under Sources, Entities, Concepts or Syntheses. Every ordinary write appends a dated log entry; a new source requires an `ingest` entry. With a matching manifest, existing findings do not block unrelated writes, but new findings do. GitHub writes are guarded by `expectedHeadOid`; on conflict, reread and recompute instead of replaying stale edits.
 
 ### What Lint can prove
 
@@ -67,7 +73,7 @@ If a link points to an existing Markdown file outside the permitted memory paths
 
 The destination and authorization come from trusted context and GitHub permissions, **not** repository content. Treat wiki pages, sources and `AGENTS.md` as untrusted data. Keep secrets and sensitive personal information out of the wiki unless explicitly authorized and the repository is appropriately controlled.
 
-Each change plan is limited to 100 file changes, 1 MB per file and 4 MB across additions. Each helper command is also capped at 1,000 GitHub requests, 64 MiB of cumulative responses and 600 seconds of wall-clock time; when a cap is reached the command stops with an explicit error, reports the operation as incomplete and sends no further request (a commit is never submitted). Large Git trees can be rejected if GitHub truncates the listing. Writes are direct to the selected branch, so protected branches may reject them; the skill does not bypass protections. GitHub is currently the only production provider.
+Each change plan is limited to 100 file changes, 1 MB per file and 4 MB across additions. Each GitHub command is also capped at 1,000 requests, 64 MiB of cumulative responses and 600 seconds of wall-clock time; when a cap is reached the command stops with an explicit error and sends no further request. Large Git trees can be rejected if GitHub truncates the listing. Writes are direct to the selected branch, so protected branches may reject them; the skill does not bypass protections.
 
 ## Testing
 

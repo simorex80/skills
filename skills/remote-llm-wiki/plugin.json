@@ -1,5 +1,5 @@
 {
   "name": "remote-llm-wiki",
   "version": "0.1.2",
-  "description": "Work with shared LLM Wiki project memory in a dedicated remote GitHub repository without cloning it."
+  "description": "Maintain LLM Wiki project memory locally or in a dedicated GitHub repository."
 }

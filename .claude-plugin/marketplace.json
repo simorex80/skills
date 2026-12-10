@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "remote-llm-wiki",
-      "description": "Shared remote GitHub LLM Wiki memory without cloning.",
+      "description": "LLM Wiki project memory, local or on GitHub.",
       "source": "./skills/remote-llm-wiki"
     },
     {

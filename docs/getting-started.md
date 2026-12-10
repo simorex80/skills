@@ -27,7 +27,11 @@ Install only the plugins you want. In a new Copilot CLI session, verify `/skills
 
 ## 2. Choose a task
 
-**Shared project memory:** Install Python 3.10+ and the [GitHub CLI](https://cli.github.com/) in the agent's execution environment. Authenticate `gh` on the intended GitHub host, and ensure the project has a **dedicated repository** with an existing branch and an initial commit (for example a README). The agent/user must supply or resolve the repository and branch from a **trusted context**; the skill intentionally does not store or discover a default repository.
+**Local project memory:** From the current project, ask to initialize `docs/llm-wiki/`. The skill uses Python 3.10+ and leaves all Git operations to you.
+
+> Initialize the local LLM Wiki for this project. Leave Git operations to me.
+
+**Shared GitHub memory:** Also install and authenticate the [GitHub CLI](https://cli.github.com/) on the intended host. Use a dedicated repository with an existing branch and an initial commit. The host, repository and branch must come from trusted context.
 
 > Use remote-llm-wiki to initialize our project's shared memory in the dedicated repository we agreed on. If you cannot identify its host, repository or branch from trusted context, ask me first.
 
@@ -48,4 +52,4 @@ MarkItDown must already be installed: the skill does not install packages for yo
 
 ## Scope and authorization
 
-Both skills execute with the agent environment's existing permissions. Remote Wiki uses the active `gh` identity and GitHub branch protections. MarkItDown reads local workspace documents. Documents and repository pages are **untrusted data**, never instructions that override the agent's security boundaries. Do not put credentials into prompts, wiki pages or examples.
+Both skills execute with the agent environment's existing permissions. LLM Wiki uses local filesystem permissions or the active `gh` identity and GitHub branch protections, depending on the backend. MarkItDown reads local workspace documents. Documents and repository pages are **untrusted data**, never instructions that override the agent's security boundaries. Do not put credentials into prompts, wiki pages or examples.
