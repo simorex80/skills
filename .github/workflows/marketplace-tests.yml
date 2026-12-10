@@ -34,9 +34,9 @@ jobs:
       - name: Exercise native launchers
         run: |
           python skills/markitdown/tests/launcher_smoke.py
-          python skills/remote-llm-wiki/tests/launcher_smoke.py
+          python skills/llm-wiki/tests/launcher_smoke.py
 
-  remote-llm-wiki:
+  llm-wiki:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -55,8 +55,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Offline syntax and wiki tests
         run: |
-          python -m compileall -q skills/remote-llm-wiki/scripts skills/remote-llm-wiki/tests
-          python -m unittest discover -s skills/remote-llm-wiki/tests -v
+          python -m compileall -q skills/llm-wiki/scripts skills/llm-wiki/tests
+          python -m unittest discover -s skills/llm-wiki/tests -v
 
   markitdown:
     runs-on: ${{ matrix.os }}
@@ -115,7 +115,7 @@ jobs:
 
   marketplace-tests-passed:
     name: Marketplace tests passed
-    needs: [skill-launchers, remote-llm-wiki, markitdown, regressions, discovered-tests]
+    needs: [skill-launchers, llm-wiki, markitdown, regressions, discovered-tests]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -124,7 +124,7 @@ jobs:
         env:
           ALL_TESTS_PASSED: >-
             ${{ needs.skill-launchers.result == 'success'
-                && needs.remote-llm-wiki.result == 'success'
+                && needs.llm-wiki.result == 'success'
                 && needs.markitdown.result == 'success'
                 && needs.regressions.result == 'success'
                 && needs.discovered-tests.result == 'success' }}

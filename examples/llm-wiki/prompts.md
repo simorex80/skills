@@ -1,10 +1,16 @@
-# Remote LLM Wiki — prompt examples
+# LLM Wiki — prompt examples
+
+## Local project memory
+
+> Initialize a local LLM Wiki under `docs/llm-wiki/` in this project. Don't run Git commands.
+
+> Record our database decision in the local wiki with a source summary. Tell me which files you changed; I'll commit them myself.
 
 The agent must know the **dedicated memory repository and branch** from trusted user input or approved project context. Otherwise, it should ask for them before any remote access or write. The prompts below intentionally do not bake the repository URL into the skill.
 
 ## Initialize (Init)
 
-> Use remote-llm-wiki to initialize the shared memory for this project. Use the memory repository and branch configured for this project; if that destination is not available in trusted context, ask me for it.
+> Use llm-wiki to initialize the shared memory for this project. Use the memory repository and branch configured for this project; if that destination is not available in trusted context, ask me for it.
 
 Expected: create the default layout once in a repository whose branch already has an initial commit; refuse to overwrite a partial or incompatible wiki.
 
