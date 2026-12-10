@@ -5,9 +5,9 @@ All notable changes to this repository are documented in this file.
 ## [Unreleased]
 
 ### Changed
-- Renamed the `remote-llm-wiki` skill and plugin to `llm-wiki`. Install `llm-wiki` in place of the old plugin; the old identifier is not an alias.
+- Standardized the LLM Wiki skill and plugin identifier on `llm-wiki`. Existing installations require a fresh install under the new identifier.
 - Renamed the [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) and its `Marketplace tests passed` check. The workflow now discovers offline unittest suites for distributed skills, in addition to the existing runtime matrices and smoke tests.
-- Extended the marketplace tests and [`.github/workflows/skill-evaluator.yml`](.github/workflows/skill-evaluator.yml) to run on `push` to `main`, added `windows-latest` coverage for `remote-llm-wiki`, enabled `pull_request` validation on [`.github/workflows/skills-distribution.yml`](.github/workflows/skills-distribution.yml), and configured PR `concurrency` across workflows.
+- Extended the marketplace tests and [`.github/workflows/skill-evaluator.yml`](.github/workflows/skill-evaluator.yml) to run on `push` to `main`, added `windows-latest` coverage for `llm-wiki`, enabled `pull_request` validation on [`.github/workflows/skills-distribution.yml`](.github/workflows/skills-distribution.yml), and configured PR `concurrency` across workflows.
 - Clarified multi-agent support (GitHub Copilot CLI, Claude Code, and `skills.sh`) in [`README.md`](README.md) and [`plugin.json`](plugin.json).
 
 ### Added

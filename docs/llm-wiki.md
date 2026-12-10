@@ -81,6 +81,6 @@ Each change plan is limited to 100 file changes, 1 MB per file and 4 MB across a
 python -m unittest discover -s skills/llm-wiki/tests -v
 ```
 
-A separate [integration test repository](https://github.com/simorex80/remote-llm-wiki-test) exercises authenticated operations with its own ephemeral GitHub Actions token. Access to that repository may be restricted. Tests of the Python helper are different from a user-acceptance test of natural-language interaction with Copilot CLI.
+To test authenticated operations, run [`integration_live.py`](../skills/llm-wiki/tests/integration_live.py) in a dedicated disposable repository's GitHub Actions workflow. Explicitly set `WIKI_TEST_REPO` to that repository's `OWNER/REPO` and pass the workflow's ephemeral `GITHUB_TOKEN` as `GH_TOKEN` with `contents: write`. The script refuses to run unless `WIKI_TEST_REPO` matches `GITHUB_REPOSITORY`; it creates and removes a temporary test branch without changing the default branch. These tests do not exercise natural-language interaction with Copilot CLI.
 
 For a worked-through, synthetic memory repository, browse [sample-memory](../examples/llm-wiki/sample-memory/).
