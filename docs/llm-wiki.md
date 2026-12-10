@@ -89,8 +89,12 @@ budget for each CLI invocation, and `scripts/wiki.py` selects the backend and
 handles arguments and output.
 
 ```sh
-python -m unittest discover -s skills/llm-wiki/tests -v
+python -B -m unittest discover -s skills/llm-wiki/tests -v
 ```
+
+The launchers and this test command do not write Python bytecode. Run static
+scans on a clean checkout or remove existing local `__pycache__` directories
+from the skill first; they are ignored by Git but visible to filesystem scans.
 
 To test authenticated operations, run [`integration_live.py`](../skills/llm-wiki/tests/integration_live.py) in a dedicated disposable repository's GitHub Actions workflow. Explicitly set `WIKI_TEST_REPO` to that repository's `OWNER/REPO` and pass the workflow's ephemeral `GITHUB_TOKEN` as `GH_TOKEN` with `contents: write`. The script refuses to run unless `WIKI_TEST_REPO` matches `GITHUB_REPOSITORY`; it creates and removes a temporary test branch without changing the default branch. These tests do not exercise natural-language interaction with Copilot CLI.
 

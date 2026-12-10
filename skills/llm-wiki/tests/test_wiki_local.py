@@ -162,12 +162,9 @@ class LocalWikiTest(unittest.TestCase):
         outside.mkdir()
         (outside / "marker").write_bytes(b"untouched")
         if os.name == "nt":
-            result = subprocess.run(
-                [os.environ["COMSPEC"], "/d", "/c", "mklink", "/J", str(self.root.parent), str(outside)],
-                capture_output=True,
-            )
-            if result.returncode:
-                self.skipTest("Could not create a temporary Windows junction")
+            from _winapi import CreateJunction
+
+            CreateJunction(str(outside), str(self.root.parent))
         else:
             self.root.parent.symlink_to(outside, target_is_directory=True)
         with self.assertRaisesRegex(model.WikiError, "redirect"):

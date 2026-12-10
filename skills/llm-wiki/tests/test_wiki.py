@@ -6,7 +6,6 @@ import contextlib
 import hashlib
 import json
 import pathlib
-import re
 import subprocess
 import sys
 import unittest
@@ -304,10 +303,8 @@ class WikiTests(unittest.TestCase):
                          ["invalid_log_entry"] * 3)
 
     def test_skill_ingest_example_is_a_valid_commit(self):
-        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-        example = re.search(r"```json\n(.*?)```", skill, re.S)
-        self.assertIsNotNone(example)
-        self.remote_commit(model.DEFAULT_FILES, json.loads(example[1]))
+        example = ROOT / "assets" / "ingest-plan.json"
+        self.remote_commit(model.DEFAULT_FILES, json.loads(example.read_text(encoding="utf-8")))
 
     def test_raw_append_only(self):
         sha = self.backend.get_snapshot("main")

@@ -28,7 +28,7 @@ jobs:
           python-version: '3.14'
       - name: Install SkillEvaluator and static scanners
         run: |
-          python -m pip install "skillevaluator[security]==1.2.1" "semgrep==1.187.0" "skillspector==2.13.7"
+          python -m pip install "skillevaluator[security]" "semgrep" "skillspector"
       - name: Validate distributed skills
         env:
           SKILLEVALUATOR_REQUIRE_SEMGREP: '1'
