@@ -44,7 +44,7 @@ For large extractions (up to 4 MiB), use bounded tool output and read the comple
 ./skills/markitdown/scripts/convert.sh batch documents --output-dir converted --recursive
 ```
 
-You can ask Copilot to perform document tasks in natural language. It may select this skill automatically when relevant, but discovery and selection are not guaranteed; explicitly say “use markitdown” if you need this converter. The agent then chooses the appropriate operation. See [copyable prompts](../examples/markitdown/prompts.md), including PDF summarization, Word comparison, Excel overview, directory conversion and composition with LLM Wiki.
+You can ask Copilot to perform document tasks in natural language. It may select this skill automatically when relevant, but discovery and selection are not guaranteed; explicitly say “use markitdown” if you need this converter. The agent then chooses the appropriate operation. See [copyable prompts](../examples/markitdown/prompts.md), including PDF summarization, Word comparison, Excel overview, directory conversion and composition with Remote LLM Wiki.
 
 ## Safety and limitations
 

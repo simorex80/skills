@@ -14,7 +14,7 @@ import wiki  # noqa: E402
 
 class SampleTests(unittest.TestCase):
     def test_public_sample_conforms(self):
-        sample = REPO_ROOT / "examples" / "llm-wiki" / "sample-memory"
+        sample = REPO_ROOT / "examples" / "remote-llm-wiki" / "sample-memory"
         self.assertTrue(sample.is_dir(), f"Public sample missing from source checkout: {sample}")
         files = {path.relative_to(sample).as_posix(): path.read_text(encoding="utf-8")
                  for path in sample.rglob("*") if path.is_file()}

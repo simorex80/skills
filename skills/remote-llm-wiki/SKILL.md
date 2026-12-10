@@ -1,5 +1,5 @@
 ---
-name: llm-wiki
+name: remote-llm-wiki
 description: Initialize, consult, ingest into, or lint a project's LLM Wiki. Use when asked to remember project decisions, answer from project memory, or maintain a local wiki in the current project or a dedicated GitHub or GitHub Enterprise wiki.
 ---
 

@@ -5,9 +5,8 @@ All notable changes to this repository are documented in this file.
 ## [Unreleased]
 
 ### Changed
-- Standardized the LLM Wiki skill and plugin identifier on `llm-wiki`. Existing installations require a fresh install under the new identifier.
 - Renamed the [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) and its `Marketplace tests passed` check. The workflow now discovers offline unittest suites for distributed skills, in addition to the existing runtime matrices and smoke tests.
-- Extended the marketplace tests and [`.github/workflows/skill-evaluator.yml`](.github/workflows/skill-evaluator.yml) to run on `push` to `main`, added `windows-latest` coverage for `llm-wiki`, enabled `pull_request` validation on [`.github/workflows/skills-distribution.yml`](.github/workflows/skills-distribution.yml), and configured PR `concurrency` across workflows.
+- Extended the marketplace tests and [`.github/workflows/skill-evaluator.yml`](.github/workflows/skill-evaluator.yml) to run on `push` to `main`, added `windows-latest` coverage for `remote-llm-wiki`, enabled `pull_request` validation on [`.github/workflows/skills-distribution.yml`](.github/workflows/skills-distribution.yml), and configured PR `concurrency` across workflows.
 - Clarified multi-agent support (GitHub Copilot CLI, Claude Code, and `skills.sh`) in [`README.md`](README.md) and [`plugin.json`](plugin.json).
 
 ### Added
@@ -18,5 +17,5 @@ All notable changes to this repository are documented in this file.
 
 - **Marketplace catalogs** (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`): `1.0.0`
 - **Root plugin manifest** (`plugin.json`): `0.2.0`
-- **`llm-wiki`** (`skills/llm-wiki/`): `0.1.2`
+- **`remote-llm-wiki`** (`skills/remote-llm-wiki/`): `0.1.2`
 - **`markitdown`** (`skills/markitdown/`): `0.1.2`

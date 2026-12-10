@@ -1,15 +1,12 @@
 """Authenticated GitHub API integration suite on an ephemeral test-repository branch.
 
-Run in the dedicated disposable repository's GitHub Actions workflow.
-Set WIKI_TEST_REPO explicitly and pass the workflow's repository-scoped
-GH_TOKEN with contents: write.
+Run only with GH_TOKEN scoped to the dedicated disposable repository.
 This file deliberately does not alter any default branch.
 """
 from __future__ import annotations
 
 import json
 import os
-import re
 import secrets
 import subprocess
 import sys
@@ -17,22 +14,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "wiki.py"
 HOST = "github.com"
-
-
-def integration_target() -> str:
-    repo = os.environ.get("WIKI_TEST_REPO", "")
-    if (
-        os.environ.get("GITHUB_ACTIONS") != "true"
-        or repo != os.environ.get("GITHUB_REPOSITORY")
-        or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repo)
-        or repo.split("/")[-1] in {".", ".."}
-        or not os.environ.get("GH_TOKEN", "").strip()
-    ):
-        raise RuntimeError(
-            "Run only in the disposable repository's GitHub Actions workflow "
-            "with matching WIKI_TEST_REPO and a repository-scoped GH_TOKEN."
-        )
-    return repo
+TEST_REPO = "simorex80/remote-llm-wiki-test"
 
 
 def gh(*arguments: str, payload: dict | None = None) -> str:
@@ -62,7 +44,9 @@ def wiki_call(repo: str, *arguments: str, stdin: str | None = None, ok: bool = T
 
 
 def main() -> None:
-    repo = integration_target()
+    if os.environ.get("WIKI_TEST_REPO", "") != TEST_REPO:
+        raise RuntimeError("Refusing to write outside the dedicated test repository.")
+    repo = TEST_REPO
     run_id = secrets.token_hex(8)
     branch = f"ci-wiki-{run_id}"
     base_sha = json.loads(gh(f"repos/{repo}/git/ref/heads/main"))["object"]["sha"]

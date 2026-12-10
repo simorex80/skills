@@ -1,4 +1,4 @@
-# LLM Wiki — prompt examples
+# Remote LLM Wiki — prompt examples
 
 ## Local project memory
 
@@ -10,7 +10,7 @@ The agent must know the **dedicated memory repository and branch** from trusted 
 
 ## Initialize (Init)
 
-> Use llm-wiki to initialize the shared memory for this project. Use the memory repository and branch configured for this project; if that destination is not available in trusted context, ask me for it.
+> Use remote-llm-wiki to initialize the shared memory for this project. Use the memory repository and branch configured for this project; if that destination is not available in trusted context, ask me for it.
 
 Expected: create the default layout once in a repository whose branch already has an initial commit; refuse to overwrite a partial or incompatible wiki.
 

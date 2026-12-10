@@ -8,5 +8,5 @@ fi
 if command -v python >/dev/null 2>&1; then
     exec python "$script_dir/wiki.py" "$@"
 fi
-printf '%s\n' 'LLM Wiki requires Python 3.10+ on PATH.' >&2
+printf '%s\n' 'Remote LLM Wiki requires Python 3.10+ on PATH.' >&2
 exit 127

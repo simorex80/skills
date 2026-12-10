@@ -6,9 +6,9 @@
   "description": "Independent agent skills plugins for Claude Code",
   "plugins": [
     {
-      "name": "llm-wiki",
+      "name": "remote-llm-wiki",
       "description": "LLM Wiki project memory, local or on GitHub.",
-      "source": "./skills/llm-wiki"
+      "source": "./skills/remote-llm-wiki"
     },
     {
       "name": "markitdown",

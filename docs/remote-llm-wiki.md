@@ -1,10 +1,10 @@
-# LLM Wiki
+# Remote LLM Wiki
 
-[Skill instructions](../skills/llm-wiki/SKILL.md) · [Copyable prompts](../examples/llm-wiki/prompts.md) · [Complete sample memory](../examples/llm-wiki/sample-memory/)
+[Skill instructions](../skills/remote-llm-wiki/SKILL.md) · [Copyable prompts](../examples/remote-llm-wiki/prompts.md) · [Complete sample memory](../examples/remote-llm-wiki/sample-memory/)
 
 ## What it does
 
-LLM Wiki curates original sources and Markdown pages through four workflows: **Init**, **Ingest**, **Query** and **Lint**. The plugin identifier is `llm-wiki`.
+LLM Wiki curates original sources and Markdown pages through four workflows: **Init**, **Ingest**, **Query** and **Lint**. The existing plugin name is `remote-llm-wiki`.
 
 - **Local:** The default for an unambiguous request about the current project's local memory is `docs/llm-wiki/`. The helper reads and updates working files, including uncommitted content, and never invokes Git or `gh`. Review, stage, commit and push manually. Local citations point to files, not immutable commits.
 - **GitHub:** Use a dedicated GitHub.com or GitHub Enterprise Server repository, without cloning it. The agent establishes the host, `OWNER/REPO` and branch from trusted context. Reads use a fixed commit SHA; authorized writes create one guarded commit. A failed remote operation never falls back to local.
@@ -49,13 +49,13 @@ The plugin defines the fixed layout; teams add knowledge, not local schema rules
 | Query | “Which deployment strategy did we agree on?” | Reads an immutable commit snapshot and returns an answer grounded in pages and sources; no write. |
 | Lint | “Check links and consistency, but don't change anything.” | Checks the layout, source-summary pairs, index, log and links; the agent reviews semantic contradictions separately. |
 
-See [prompt examples](../examples/llm-wiki/prompts.md), including prompts that leave destination resolution to the consuming agent.
+See [prompt examples](../examples/remote-llm-wiki/prompts.md), including prompts that leave destination resolution to the consuming agent.
 
 In local mode, Init and Ingest report written and deleted files instead of
 committing. Changes are validated before writing, but an I/O error can leave a
 partial update. Query and Lint do not modify files in either mode.
 
-For manual execution, use `wiki.ps1` in PowerShell or `wiki.sh` in Bash. Follow the [launcher instructions](../skills/llm-wiki/SKILL.md#run-the-helper) to let Copilot CLI save approval for the specific launcher. Shell approval does not authorize writes to the wiki.
+For manual execution, use `wiki.ps1` in PowerShell or `wiki.sh` in Bash. Follow the [launcher instructions](../skills/remote-llm-wiki/SKILL.md#run-the-helper) to let Copilot CLI save approval for the specific launcher. Shell approval does not authorize writes to the wiki.
 
 The skill intentionally declares no `allowed-tools`. In Claude Code and Copilot CLI that field pre-approves tools instead of restricting them, so the client keeps asking before each command. Static scanners may report this as a missing tool scope; it is an accepted trade-off.
 
@@ -78,9 +78,9 @@ Each change plan is limited to 100 file changes, 1 MB per file and 4 MB across a
 ## Testing
 
 ```sh
-python -m unittest discover -s skills/llm-wiki/tests -v
+python -m unittest discover -s skills/remote-llm-wiki/tests -v
 ```
 
-To test authenticated operations, run [`integration_live.py`](../skills/llm-wiki/tests/integration_live.py) in a dedicated disposable repository's GitHub Actions workflow. Explicitly set `WIKI_TEST_REPO` to that repository's `OWNER/REPO` and pass the workflow's ephemeral `GITHUB_TOKEN` as `GH_TOKEN` with `contents: write`. The script refuses to run unless `WIKI_TEST_REPO` matches `GITHUB_REPOSITORY`; it creates and removes a temporary test branch without changing the default branch. These tests do not exercise natural-language interaction with Copilot CLI.
+A separate [integration test repository](https://github.com/simorex80/remote-llm-wiki-test) exercises authenticated operations with its own ephemeral GitHub Actions token. Access to that repository may be restricted. Tests of the Python helper are different from a user-acceptance test of natural-language interaction with Copilot CLI.
 
-For a worked-through, synthetic memory repository, browse [sample-memory](../examples/llm-wiki/sample-memory/).
+For a worked-through, synthetic memory repository, browse [sample-memory](../examples/remote-llm-wiki/sample-memory/).
