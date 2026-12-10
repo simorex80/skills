@@ -16,11 +16,12 @@ from unittest.mock import patch
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import wiki  # noqa: E402
+import wiki_github as github  # noqa: E402
 import wiki_model as model  # noqa: E402
 
 
 @contextlib.contextmanager
-def lint_snapshot(files, read):
+def lint_snapshot(client, files, read):
     """Serve a snapshot whose blobs are read through read(path); yields read paths."""
     oids = {path: f"{index + 1:040x}" for index, path in enumerate(sorted(files))}
     paths = {oid: path for path, oid in oids.items()}
@@ -30,8 +31,8 @@ def lint_snapshot(files, read):
         reads.append(paths[oid])
         return read(paths[oid])
 
-    with patch.object(wiki, "_snapshot_entries", return_value=oids), \
-         patch.object(wiki, "read_blob", side_effect=blob):
+    with patch.object(client, "_snapshot_entries", return_value=oids), \
+         patch.object(client, "read_blob", side_effect=blob):
         yield reads
 
 class FakeBackend:
@@ -68,6 +69,7 @@ class FakeBackend:
 class WikiTests(unittest.TestCase):
     def setUp(self):
         self.backend = FakeBackend()
+        self.github = github.GitHubWiki()
 
     def remote_commit(self, pages, plan, *, error=None, stale=False):
         prefix = "repos/org/memory/git/"
@@ -97,17 +99,17 @@ class WikiTests(unittest.TestCase):
             response = responses[args[0]]
             return response.decode("utf-8") if isinstance(response, bytes) else response
 
-        with patch.object(wiki, "gh_api", side_effect=gh):
+        with patch.object(self.github, "gh_api", side_effect=gh):
             if error:
                 try:
-                    wiki.commit("github.com", "org/memory", "main", sha, "Test commit", plan)
+                    self.github.commit("github.com", "org/memory", "main", sha, "Test commit", plan)
                 except model.WikiError as exc:
                     self.assertRegex(str(exc).lower(), error)
                 else:
                     self.fail("Invalid plan was accepted")
                 self.assertEqual(mutations, [])
                 return
-            result = wiki.commit("github.com", "org/memory", "main", sha, "Test commit", plan)
+            result = self.github.commit("github.com", "org/memory", "main", sha, "Test commit", plan)
         self.assertEqual(result["oid"], "b" * 40)
         self.assertEqual(len(mutations), 1)
         self.assertEqual(mutations[0]["expectedHeadOid"], sha)
@@ -243,8 +245,8 @@ class WikiTests(unittest.TestCase):
 
     def lint_pages(self, additions):
         pages = {**model.DEFAULT_FILES, **additions}
-        with lint_snapshot(pages, pages.__getitem__) as reads:
-            result = wiki.lint_memory("github.com", "o/r", self.backend.head)
+        with lint_snapshot(self.github, pages, pages.__getitem__) as reads:
+            result = self.github.lint_memory("github.com", "o/r", self.backend.head)
         self.assertFalse(any(path.startswith("raw/assets/") for path in reads))
         return result["issues"]
 
@@ -338,17 +340,17 @@ class WikiTests(unittest.TestCase):
                 set())
 
     def test_bootstrap_can_create_manifest(self):
-        model.validate_plan({"upsert": dict(model.DEFAULT_FILES)}, set(),
-                           bootstrap=True)
-        changes = wiki.file_changes({"upsert": dict(model.DEFAULT_FILES)},
-                                    bootstrap=True)
-        self.assertEqual(len(changes["additions"]), len(model.DEFAULT_FILES))
+        plan = {"upsert": dict(model.DEFAULT_FILES)}
+        model.validate_plan(plan, set(), bootstrap=True)
+        changes = github._serialize_file_changes(plan)
+        self.assertEqual([entry["path"] for entry in changes["additions"]],
+                         list(model.DEFAULT_FILES))
 
     def test_init_creates_v1_manifest(self):
-        with patch.object(wiki, "snapshot", return_value="a" * 40), \
-             patch.object(wiki, "list_files", return_value=[]), \
-             patch.object(wiki, "commit", return_value={"oid": "b" * 40}) as commit:
-            result = wiki.init_memory("github.com", "org/repo", "main")
+        with patch.object(self.github, "snapshot", return_value="a" * 40), \
+             patch.object(self.github, "list_files", return_value=[]), \
+             patch.object(self.github, "commit", return_value={"oid": "b" * 40}) as commit:
+            result = self.github.init_memory("github.com", "org/repo", "main")
         self.assertEqual(result["status"], "initialized")
         files = commit.call_args.args[5]["upsert"]
         self.assertEqual(set(files), {"AGENTS.md", "memory.yaml", "wiki/index.md",
@@ -388,39 +390,39 @@ class WikiTests(unittest.TestCase):
                  "  index: wiki/index.md\n  pages: wiki/\n  sources: raw/\n  log: wiki/log.md\n")
         for manifest in (trial, "invalid manifest"):
             with self.subTest(manifest=manifest), \
-                 patch.object(wiki, "snapshot", return_value="a" * 40), \
-                 patch.object(wiki, "list_files", return_value=existing), \
-                 patch.object(wiki, "read_file", return_value=manifest), \
-                 patch.object(wiki, "commit") as commit:
+                 patch.object(self.github, "snapshot", return_value="a" * 40), \
+                 patch.object(self.github, "list_files", return_value=existing), \
+                 patch.object(self.github, "read_file", return_value=manifest), \
+                 patch.object(self.github, "commit") as commit:
                 with self.assertRaisesRegex(model.WikiError, "V1 schema"):
-                    wiki.init_memory("github.com", "org/repo", "main")
+                    self.github.init_memory("github.com", "org/repo", "main")
                 commit.assert_not_called()
 
     def test_init_noop_with_agents_drift(self):
         pages = {**model.DEFAULT_FILES, "AGENTS.md": "",
                  "memory.yaml": model.DEFAULT_FILES["memory.yaml"].replace("\n", "\r\n")}
-        with patch.object(wiki, "snapshot", return_value=self.backend.head), \
-             patch.object(wiki, "list_files", return_value=list(pages)), \
-             patch.object(wiki, "read_file", side_effect=lambda h, r, sha, p: pages[p]), \
-             patch.object(wiki, "commit") as commit:
-            result = wiki.init_memory("github.com", "org/repo", "main")
+        with patch.object(self.github, "snapshot", return_value=self.backend.head), \
+             patch.object(self.github, "list_files", return_value=list(pages)), \
+             patch.object(self.github, "read_file", side_effect=lambda h, r, sha, p: pages[p]), \
+             patch.object(self.github, "commit") as commit:
+            result = self.github.init_memory("github.com", "org/repo", "main")
         self.assertEqual(result["status"], "already_initialized")
         commit.assert_not_called()
 
     def test_init_never_overwrites_partial_memory(self):
-        with patch.object(wiki, "snapshot", return_value=self.backend.head), \
-             patch.object(wiki, "list_files", return_value=["wiki/index.md"]), \
-             patch.object(wiki, "commit") as commit:
+        with patch.object(self.github, "snapshot", return_value=self.backend.head), \
+             patch.object(self.github, "list_files", return_value=["wiki/index.md"]), \
+             patch.object(self.github, "commit") as commit:
             with self.assertRaisesRegex(model.WikiError, "Partial"):
-                wiki.init_memory("github.com", "org/repo", "main")
+                self.github.init_memory("github.com", "org/repo", "main")
         commit.assert_not_called()
 
     def test_lint_rejects_links_escaping_repository(self):
         files = set(model.DEFAULT_FILES)
-        with lint_snapshot(files, lambda path:
+        with lint_snapshot(self.github, files, lambda path:
                            model.DEFAULT_FILES[path] + "[escape](../../secret.md)"
                            if path == "wiki/index.md" else model.DEFAULT_FILES[path]):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertEqual(result["issues"][0]["kind"], "invalid_link")
 
     def test_lint_reference_encoded_path_and_anchor(self):
@@ -433,8 +435,8 @@ class WikiTests(unittest.TestCase):
             "wiki/my doc.md": "# Some Heading\n",
             "wiki/other.md": "# Other\n",
         }
-        with lint_snapshot(files, lambda p: pages.get(p, "")):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+        with lint_snapshot(self.github, files, lambda p: pages.get(p, "")):
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertFalse(any(i["kind"] in {"broken_link", "broken_anchor", "invalid_link"}
                              for i in result["issues"]))
 
@@ -443,8 +445,8 @@ class WikiTests(unittest.TestCase):
         pages = {
             "wiki/index.md": "[Bad](javascript:alert) [Anchor](#missing)\n",
         }
-        with lint_snapshot(files, lambda p: pages.get(p, "")):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+        with lint_snapshot(self.github, files, lambda p: pages.get(p, "")):
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertEqual(
             [issue["kind"] for issue in result["issues"] if "severity" not in issue],
             ["invalid_link", "broken_anchor"],
@@ -454,14 +456,14 @@ class WikiTests(unittest.TestCase):
         pages = {**model.DEFAULT_FILES, "wiki/index.md":
                  model.DEFAULT_FILES["wiki/index.md"].replace(
                      "# Index", "# [Project](https://example.com)\n\n[Jump](#project)")}
-        with lint_snapshot(pages, pages.__getitem__):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+        with lint_snapshot(self.github, pages, pages.__getitem__):
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertEqual(result["issues"], [])
 
     def test_lint_checks_uppercase_markdown_extension(self):
         pages = {**model.DEFAULT_FILES, "wiki/notes.MD": "[Missing](missing.md)\n"}
-        with lint_snapshot(pages, pages.__getitem__):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+        with lint_snapshot(self.github, pages, pages.__getitem__):
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertEqual([i for i in result["issues"] if i["kind"] != "nonstandard_path"], [
             {"kind": "broken_link", "path": "wiki/notes.MD", "target": "missing.md"},
         ])
@@ -470,8 +472,8 @@ class WikiTests(unittest.TestCase):
         pages = {**model.DEFAULT_FILES, "wiki/index.md":
                  "[Setup](../README.md#setup)\n[Broken](missing.md)\n"}
         pages["README.md"] = "# Setup\n"
-        with lint_snapshot(pages, pages.__getitem__) as reads:
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+        with lint_snapshot(self.github, pages, pages.__getitem__) as reads:
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertNotIn("README.md", reads)
         self.assertEqual([i for i in result["issues"] if "severity" not in i], [
             {"kind": "broken_link", "path": "wiki/index.md", "target": "missing.md"},
@@ -482,8 +484,8 @@ class WikiTests(unittest.TestCase):
 
     def test_lint_reports_missing_out_of_scope_target_as_broken_link(self):
         pages = {**model.DEFAULT_FILES, "wiki/index.md": "[Setup](../README.md#setup)\n"}
-        with lint_snapshot(pages, pages.__getitem__):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+        with lint_snapshot(self.github, pages, pages.__getitem__):
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertEqual([i for i in result["issues"] if "severity" not in i], [
             {"kind": "broken_link", "path": "wiki/index.md", "target": "../README.md#setup"},
         ])
@@ -491,65 +493,62 @@ class WikiTests(unittest.TestCase):
 
     def test_markdown_link_lint(self):
         files = {"wiki/index.md", "wiki/a.md", *model.DEFAULT_FILES.keys()}
-        with lint_snapshot(files, lambda p: (
+        with lint_snapshot(self.github, files, lambda p: (
                  "[Exists](a.md) [Missing](missing.md)" if p == "wiki/index.md" else ""
              )):
-            result = wiki.lint_memory("github.com", "o/r", "a" * 40)
+            result = self.github.lint_memory("github.com", "o/r", "a" * 40)
         self.assertEqual(
             [i["kind"] for i in result["issues"] if i["kind"] == "broken_link"], ["broken_link"])
 
 
 class BudgetTests(unittest.TestCase):
-    def setUp(self):
-        wiki.reset_budget()
-        self.addCleanup(wiki.reset_budget)
-
     def run_gh(self, stdout=b"ok"):
-        return patch.object(wiki.subprocess, "run", return_value=subprocess.CompletedProcess(
+        return patch.object(github.subprocess, "run", return_value=subprocess.CompletedProcess(
             ["gh"], 0, stdout=stdout, stderr=b""))
 
     def test_request_budget_stops_before_spawning(self):
-        with patch.object(wiki, "MAX_REQUESTS", 2):
-            wiki.reset_budget()
+        with patch.object(github, "MAX_REQUESTS", 2):
+            self.github = github.GitHubWiki()
             with self.run_gh() as run:
-                wiki.gh_api("github.com", ["a"])
-                wiki.gh_api("github.com", ["b"])
+                self.github.gh_api("github.com", ["a"])
+                self.github.gh_api("github.com", ["b"])
                 with self.assertRaisesRegex(model.WikiError, "request budget exhausted"):
-                    wiki.gh_api("github.com", ["c"])
+                    self.github.gh_api("github.com", ["c"])
         self.assertEqual(run.call_count, 2)
 
-    def test_response_byte_budget(self):
-        with patch.object(wiki, "MAX_RESPONSE_BYTES", 5):
-            wiki.reset_budget()
+    def test_response_over_budget_blocks_the_next_request(self):
+        with patch.object(github, "MAX_RESPONSE_BYTES", 5):
+            self.github = github.GitHubWiki()
             with self.run_gh(b"abc") as run:
-                wiki.gh_api("github.com", ["a"])
+                self.github.gh_api("github.com", ["a"])
                 with self.assertRaisesRegex(model.WikiError, "Response budget exhausted"):
-                    wiki.gh_api("github.com", ["b"])
+                    self.github.gh_api("github.com", ["b"])
                 with self.assertRaisesRegex(model.WikiError, "Response budget exhausted"):
-                    wiki.gh_api("github.com", ["c"])
-        self.assertEqual(run.call_count, 3)
+                    self.github.gh_api("github.com", ["c"])
+        self.assertEqual(run.call_count, 2)
+
+    def test_response_at_exact_budget_succeeds_but_blocks_the_next_request(self):
+        with patch.object(github, "MAX_RESPONSE_BYTES", 6):
+            adapter = github.GitHubWiki()
+            with self.run_gh(b"abc") as run:
+                self.assertEqual(adapter.gh_api("github.com", ["a"]), "abc")
+                self.assertEqual(adapter.gh_api("github.com", ["b"]), "abc")
+                with self.assertRaisesRegex(model.WikiError, "Response budget exhausted"):
+                    adapter.gh_api("github.com", ["c"])
+        self.assertEqual(run.call_count, 2)
 
     def test_time_budget_and_capped_timeout(self):
         clock = [1000.0]
-        with patch.object(wiki.time, "monotonic", side_effect=lambda: clock[0]):
-            wiki.reset_budget()
-            clock[0] += wiki.MAX_RUN_SECONDS - 5
+        with patch.object(github.time, "monotonic", side_effect=lambda: clock[0]):
+            self.github = github.GitHubWiki()
+            clock[0] += github.MAX_RUN_SECONDS - 5
             with self.run_gh() as run:
-                wiki.gh_api("github.com", ["a"])
+                self.github.gh_api("github.com", ["a"])
                 self.assertEqual(run.call_args.kwargs["timeout"], 5)
                 clock[0] += 5
                 with self.assertRaisesRegex(model.WikiError, "Time budget exhausted"):
-                    wiki.gh_api("github.com", ["b"])
+                    self.github.gh_api("github.com", ["b"])
         self.assertEqual(run.call_count, 1)
-
-    def test_reset_budget_starts_a_fresh_command(self):
-        with patch.object(wiki, "MAX_REQUESTS", 1):
-            wiki.reset_budget()
-            with self.run_gh() as run:
-                wiki.gh_api("github.com", ["a"])
-                wiki.reset_budget()
-                wiki.gh_api("github.com", ["b"])
-        self.assertEqual(run.call_count, 2)
 
     def test_exhausted_budget_aborts_commit_before_mutation(self):
         sha, tree = "a" * 40, "c" * 40
@@ -571,11 +570,11 @@ class BudgetTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, stdout=body.encode(), stderr=b"")
 
         plan = {"upsert": {"wiki/log.md": model.DEFAULT_FILES["wiki/log.md"] + "\nx\n"}}
-        with patch.object(wiki, "MAX_REQUESTS", 3), \
-             patch.object(wiki.subprocess, "run", side_effect=run):
-            wiki.reset_budget()
+        with patch.object(github, "MAX_REQUESTS", 3), \
+             patch.object(github.subprocess, "run", side_effect=run):
+            self.github = github.GitHubWiki()
             with self.assertRaisesRegex(model.WikiError, "budget exhausted"):
-                wiki.commit("github.com", "o/r", "main", sha, "msg", plan)
+                self.github.commit("github.com", "o/r", "main", sha, "msg", plan)
         self.assertNotIn("graphql", calls)
         self.assertEqual(len(calls), 3)
 

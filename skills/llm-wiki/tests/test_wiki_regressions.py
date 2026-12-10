@@ -23,15 +23,19 @@ GIT_API = f"repos/{REPO}/git"
 
 sys.path.insert(0, str(SCRIPT.parent))
 import wiki  # noqa: E402
+import wiki_github as github  # noqa: E402
 import wiki_model as model  # noqa: E402
 
 
 class WikiTests(unittest.TestCase):
+    def setUp(self):
+        self.github = github.GitHubWiki()
+
     def test_wiki_preserves_instruction_like_source_as_data(self):
         source = (FIXTURES / "instruction_like_source.md").read_bytes().decode("utf-8")
         plan = {"upsert": {"raw/meeting.md": source}}
         model.validate_plan(plan, set())
-        entry = wiki.file_changes(plan)["additions"][0]
+        entry = github._serialize_file_changes(plan)["additions"][0]
         self.assertEqual(entry["path"], "raw/meeting.md")
         self.assertEqual(base64.b64decode(entry["contents"]).decode("utf-8"), source)
 
@@ -44,9 +48,9 @@ class WikiTests(unittest.TestCase):
         page = {"path": "Note #1.md", "type": "blob", "mode": "100644", "sha": BLOB_SHA}
         replies = [COMMIT_OBJECT, json.dumps(root), json.dumps({"tree": [page]}), "# Caffè"]
         with patch.object(
-            wiki, "gh_api", side_effect=replies
+            self.github, "gh_api", side_effect=replies
         ) as gh:
-            self.assertEqual(wiki.read_file("github.com", REPO, COMMIT_SHA, "wiki/Note #1.md"), "# Caffè")
+            self.assertEqual(self.github.read_file("github.com", REPO, COMMIT_SHA, "wiki/Note #1.md"), "# Caffè")
         self.assertEqual(
             [call.args[1][0] for call in gh.call_args_list],
             [
@@ -61,9 +65,9 @@ class WikiTests(unittest.TestCase):
             with self.subTest(kind=kind, mode=mode):
                 entry = {"path": "notes", "type": kind, "mode": mode, "sha": BLOB_SHA}
                 replies = [COMMIT_OBJECT, json.dumps(root), json.dumps({"tree": [entry]})]
-                with patch.object(wiki, "gh_api", side_effect=replies) as gh:
+                with patch.object(self.github, "gh_api", side_effect=replies) as gh:
                     with self.assertRaisesRegex(model.WikiError, "Not a regular file"):
-                        wiki.read_file("github.com", REPO, COMMIT_SHA, "raw/notes")
+                        self.github.read_file("github.com", REPO, COMMIT_SHA, "raw/notes")
                 self.assertEqual(gh.call_count, 3)
 
     def test_duplicate_keys_are_rejected_before_any_request(self):
@@ -83,12 +87,28 @@ class WikiTests(unittest.TestCase):
                         stdin,
                         patch.object(sys, "argv", argv),
                         patch.object(sys, "stdin", stdin),
-                        patch.object(wiki, "gh_api") as gh,
+                        patch.object(github.GitHubWiki, "gh_api") as gh,
                         contextlib.redirect_stderr(stderr),
                     ):
                         self.assertEqual(wiki.main(), 1)
                     self.assertIn("Duplicate key in JSON plan: 'wiki/page.md'", stderr.getvalue())
                     gh.assert_not_called()
+
+    def test_github_cli_passes_explicit_target_to_backend(self):
+        argv = ["wiki.py", "--repo", REPO, "--host", "github.example.com", "snapshot", "main"]
+        response = subprocess.CompletedProcess(["gh"], 0, stdout=COMMIT_SHA.encode(), stderr=b"")
+        stdout = io.StringIO()
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(subprocess, "run", return_value=response) as run,
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(wiki.main(), 0)
+        self.assertEqual(stdout.getvalue(), COMMIT_SHA + "\n")
+        self.assertEqual(run.call_args.args[0], [
+            "gh", "api", "--hostname", "github.example.com", f"repos/{REPO}/git/ref/heads/main",
+            "--jq", ".object.sha",
+        ])
 
 
 if __name__ == "__main__":
