@@ -1,5 +1,5 @@
 {
-  "name": "remote-llm-wiki",
+  "name": "llm-wiki",
   "version": "0.1.2",
   "description": "Maintain LLM Wiki project memory locally or in a dedicated GitHub repository."
 }

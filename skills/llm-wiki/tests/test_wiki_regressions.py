@@ -23,20 +23,21 @@ GIT_API = f"repos/{REPO}/git"
 
 sys.path.insert(0, str(SCRIPT.parent))
 import wiki  # noqa: E402
+import wiki_model as model  # noqa: E402
 
 
 class WikiTests(unittest.TestCase):
     def test_wiki_preserves_instruction_like_source_as_data(self):
         source = (FIXTURES / "instruction_like_source.md").read_bytes().decode("utf-8")
         plan = {"upsert": {"raw/meeting.md": source}}
-        wiki.validate_plan(plan, set())
+        model.validate_plan(plan, set())
         entry = wiki.file_changes(plan)["additions"][0]
         self.assertEqual(entry["path"], "raw/meeting.md")
         self.assertEqual(base64.b64decode(entry["contents"]).decode("utf-8"), source)
 
     def test_wiki_rejects_destination_outside_authorized_paths(self):
-        with self.assertRaises(wiki.WikiError):
-            wiki.validate_plan({"upsert": {"../../AGENTS.md": "untrusted source"}}, set())
+        with self.assertRaises(model.WikiError):
+            model.validate_plan({"upsert": {"../../AGENTS.md": "untrusted source"}}, set())
 
     def test_reads_regular_utf8_blob_from_snapshot(self):
         root = {"tree": [{"path": "wiki", "type": "tree", "mode": "040000", "sha": TREE_SHA}]}
@@ -61,7 +62,7 @@ class WikiTests(unittest.TestCase):
                 entry = {"path": "notes", "type": kind, "mode": mode, "sha": BLOB_SHA}
                 replies = [COMMIT_OBJECT, json.dumps(root), json.dumps({"tree": [entry]})]
                 with patch.object(wiki, "gh_api", side_effect=replies) as gh:
-                    with self.assertRaisesRegex(wiki.WikiError, "Not a regular file"):
+                    with self.assertRaisesRegex(model.WikiError, "Not a regular file"):
                         wiki.read_file("github.com", REPO, COMMIT_SHA, "raw/notes")
                 self.assertEqual(gh.call_count, 3)
 

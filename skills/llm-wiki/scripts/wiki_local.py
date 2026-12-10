@@ -6,7 +6,7 @@ import stat
 import tempfile
 from pathlib import Path, PureWindowsPath
 
-import wiki
+import wiki_model as model
 
 _is_reserved = getattr(ntpath, "isreserved", None)
 
@@ -31,22 +31,22 @@ class LocalWiki:
     def _path(self, name: str | None = None) -> Path:
         path = self.root
         if name is not None:
-            wiki.wiki_path(name)
+            model.wiki_path(name)
             for part in name.split("/"):
                 if (part.endswith((" ", ".")) or (
                         _is_reserved(part) if _is_reserved else PureWindowsPath(part).is_reserved())
                         or any(c in '<>:"|?*' for c in part)):
-                    raise wiki.WikiError(f"Unsafe local filename: {name!r}")
+                    raise model.WikiError(f"Unsafe local filename: {name!r}")
             path = path.joinpath(*name.split("/"))
         for parent in reversed(path.parents):
             info = _metadata(parent)
             if info and (_redirect(info) or not stat.S_ISDIR(info.st_mode)):
-                raise wiki.WikiError(f"Not a regular directory or redirected path: {parent}")
+                raise model.WikiError(f"Not a regular directory or redirected path: {parent}")
         info = _metadata(path)
         if info and (_redirect(info) or not (
             stat.S_ISDIR(info.st_mode) if name is None else stat.S_ISREG(info.st_mode)
         )):
-            raise wiki.WikiError(f"Not a regular wiki path or redirected path: {path}")
+            raise model.WikiError(f"Not a regular wiki path or redirected path: {path}")
         return path
 
     def _entries(self) -> dict[str, str | None]:
@@ -74,25 +74,19 @@ class LocalWiki:
         return self._path(path).read_bytes().decode("utf-8")
 
     def lint(self) -> dict:
-        files = set(self.list_files())
-        issues, unchecked = wiki._inspect(files, self.read)
-        result = {"files_checked": len(wiki._wiki_pages(files)), "issues": issues,
-                  "semantic_review_required": True}
-        if unchecked:
-            result["unchecked_anchors"] = unchecked
-        return result
+        return model.lint_report(set(self.list_files()), self.read)
 
     def init(self) -> dict:
         entries = self._entries()
-        if all(entries.get(path) is not None for path in wiki.DEFAULT_FILES):
-            if not wiki.matches_default("memory.yaml", self.read("memory.yaml")):
-                raise wiki.WikiError("Existing memory.yaml differs from the supported V1 schema.")
+        if all(entries.get(path) is not None for path in model.DEFAULT_FILES):
+            if not model.matches_default("memory.yaml", self.read("memory.yaml")):
+                raise model.WikiError("Existing memory.yaml differs from the supported V1 schema.")
             return {"status": "already_initialized", "written": [], "deleted": []}
         if any(self._key(name.split("/")[0]) in {
-            self._key(path.split("/")[0]) for path in wiki.DEFAULT_FILES
+            self._key(path.split("/")[0]) for path in model.DEFAULT_FILES
         } for name in entries):
-            raise wiki.WikiError("Partial memory exists; refusing to overwrite it.")
-        return self._write(dict(wiki.DEFAULT_FILES), [], status="initialized")
+            raise model.WikiError("Partial memory exists; refusing to overwrite it.")
+        return self._write(dict(model.DEFAULT_FILES), [], status="initialized")
 
     @staticmethod
     def _key(name: str) -> str:
@@ -101,7 +95,7 @@ class LocalWiki:
 
     def apply(self, plan: object) -> dict:
         entries = self._entries()
-        wiki.validate_plan(plan, set(entries))
+        model.validate_plan(plan, set(entries))
         upsert = plan.get("upsert", {})
         delete = plan.get("delete", [])
         existing_keys = {self._key(path): path for path in entries}
@@ -116,18 +110,18 @@ class LocalWiki:
                 key = self._key(relative)
                 if (parent != path and key in file_keys
                         or key in seen and seen[key] != relative):
-                    raise wiki.WikiError(f"Conflicting local path: {name!r}")
+                    raise model.WikiError(f"Conflicting local path: {name!r}")
                 seen[key] = relative
                 existing = existing_keys.get(key)
                 if name.startswith("raw/") and parent == path and path.exists():
-                    raise wiki.WikiError(f"Raw source is immutable: {name}")
+                    raise model.WikiError(f"Raw source is immutable: {name}")
                 if (existing is not None and existing != relative
                         or existing is None and parent.exists()):
-                    raise wiki.WikiError(f"Local path aliases an existing entry: {name!r}")
+                    raise model.WikiError(f"Local path aliases an existing entry: {name!r}")
         for name in delete:
             if entries.get(name) is None:
-                raise wiki.WikiError(f"Cannot delete a missing or nonregular file: {name!r}")
-        wiki.validate_update(entries, self.read, plan)
+                raise model.WikiError(f"Cannot delete a missing or nonregular file: {name!r}")
+        model.validate_update(entries, self.read, plan)
         return self._write(upsert, delete, status="applied")
 
     def _write(self, upsert: dict[str, str], delete: list[str], *, status: str) -> dict:
@@ -158,8 +152,8 @@ class LocalWiki:
             for name in sorted(delete):
                 self._path(name).unlink()
                 deleted.append(name)
-        except (OSError, wiki.WikiError) as exc:
-            raise wiki.WikiError(
+        except (OSError, model.WikiError) as exc:
+            raise model.WikiError(
                 f"Local write failed: {exc}; check written paths {written!r} and deleted paths {deleted!r}."
             ) from exc
         return {"status": status, "written": written, "deleted": deleted}
