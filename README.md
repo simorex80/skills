@@ -6,7 +6,7 @@ Reusable skills for GitHub Copilot CLI, Claude Code, and the Agent Skills CLI (`
 
 | Skill | Purpose | Guide | Examples |
 | --- | --- | --- | --- |
-| [LLM Wiki](skills/remote-llm-wiki/SKILL.md) | Curate project memory in the current project or a dedicated GitHub repository. | [Guide](docs/remote-llm-wiki.md) | [Prompts and sample memory](examples/remote-llm-wiki/README.md) |
+| [LLM Wiki](skills/llm-wiki/SKILL.md) | Curate project memory in the current project or a dedicated GitHub repository. | [Guide](docs/llm-wiki.md) | [Prompts and sample memory](examples/llm-wiki/README.md) |
 | [MarkItDown](skills/markitdown/SKILL.md) | Extract, convert, or batch local documents into Markdown using Microsoft's MarkItDown Python API. | [Guide](docs/markitdown.md) | [Prompts](examples/markitdown/prompts.md) |
 
 ## Install
@@ -36,17 +36,17 @@ Register the marketplace, then install only the plugins you want:
 ```sh
 copilot plugin marketplace add simorex80/skills
 copilot plugin marketplace browse simorex-skills
-copilot plugin install remote-llm-wiki@simorex-skills
+copilot plugin install llm-wiki@simorex-skills
 copilot plugin install markitdown@simorex-skills
 ```
 
-Each plugin is independent. Restart the session to verify skill discovery. To update an installed plugin, use `copilot plugin update remote-llm-wiki` or `copilot plugin update markitdown`. Refresh the catalog with `copilot plugin marketplace update simorex-skills`.
+Each plugin is independent. Restart the session to verify skill discovery. To update an installed plugin, use `copilot plugin update llm-wiki` or `copilot plugin update markitdown`. Refresh the catalog with `copilot plugin marketplace update simorex-skills`.
 
 ### Claude Code plugins (independent)
 
 ```sh
 claude plugin marketplace add simorex80/skills
-claude plugin install remote-llm-wiki@simorex-skills
+claude plugin install llm-wiki@simorex-skills
 claude plugin install markitdown@simorex-skills
 ```
 
@@ -57,7 +57,7 @@ See the [getting-started guide](docs/getting-started.md) for prerequisites and a
 ## Documentation
 
 - [Getting started](docs/getting-started.md)
-- [Remote LLM Wiki guide](docs/remote-llm-wiki.md) · [prompt examples](examples/remote-llm-wiki/prompts.md) · [sample memory](examples/remote-llm-wiki/sample-memory/)
+- [LLM Wiki guide](docs/llm-wiki.md) · [prompt examples](examples/llm-wiki/prompts.md) · [sample memory](examples/llm-wiki/sample-memory/)
 - [MarkItDown guide](docs/markitdown.md) · [prompt examples](examples/markitdown/prompts.md)
 
 The `SKILL.md` files contain the operational instructions for agents. The guides explain usage for people; examples are illustrative and contain no real secrets or project data.
@@ -149,7 +149,7 @@ Run all local syntax and unit test suites with the unified helper script:
 Or run each suite individually (on Windows, use `py -3` if `python` is not on your `PATH`):
 
 ```sh
-python -m unittest discover -s skills/remote-llm-wiki/tests -v
+python -m unittest discover -s skills/llm-wiki/tests -v
 python -m unittest discover -s skills/markitdown/tests -v
 python -m unittest discover -s tests -v
 ```
@@ -158,7 +158,7 @@ The [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) discov
 
 The unit and regression tests run without GitHub credentials or an installed MarkItDown converter. CI also runs the skill-specific runtime matrices, native launcher smoke tests, and real converter integration smoke tests with the MarkItDown and document-generation dependencies installed.
 
-The root `tests/` suite checks marketplace metadata and shared skill documentation requirements without importing plugin code. Tests that exercise plugin code live in `skills/<name>/tests/`, including the Remote LLM Wiki check for its public example in the source checkout.
+The root `tests/` suite checks marketplace metadata and shared skill documentation requirements without importing plugin code. Tests that exercise plugin code live in `skills/<name>/tests/`, including the LLM Wiki check for its public example in the source checkout.
 
 The [skill distribution workflow](.github/workflows/skills-distribution.yml) checks the root plugin manifest, discovers every `skills/*/SKILL.md`, and verifies standalone installation with the current skills CLI on relevant PRs, main branch changes, and weekly. It installs into a disposable directory with telemetry disabled; these are compatibility checks, not catalog registration or synthetic download events.
 

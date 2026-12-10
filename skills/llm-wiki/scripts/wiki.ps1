@@ -13,7 +13,7 @@ if (!$executable -or $executable -like '*\Microsoft\WindowsApps\python.exe') {
     $prefix = @('-3')
 }
 if (!$executable) {
-    throw 'Remote LLM Wiki requires Python 3.10+ on PATH (python or py).'
+    throw 'LLM Wiki requires Python 3.10+ on PATH (python or py).'
 }
 
 $arguments = $prefix + (Join-Path $PSScriptRoot 'wiki.py') + $args

@@ -9,9 +9,9 @@
   },
   "plugins": [
     {
-      "name": "remote-llm-wiki",
+      "name": "llm-wiki",
       "description": "LLM Wiki project memory, local or on GitHub.",
-      "source": "./skills/remote-llm-wiki"
+      "source": "./skills/llm-wiki"
     },
     {
       "name": "markitdown",

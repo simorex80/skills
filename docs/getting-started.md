@@ -19,11 +19,11 @@ You can target another supported agent using its `--agent` identifier. See the [
 
 ```sh
 copilot plugin marketplace add simorex80/skills
-copilot plugin install remote-llm-wiki@simorex-skills
+copilot plugin install llm-wiki@simorex-skills
 copilot plugin install markitdown@simorex-skills
 ```
 
-Install only the plugins you want. In a new Copilot CLI session, verify `/skills info remote-llm-wiki` or `/skills info markitdown`. To update a plugin, run `copilot plugin update remote-llm-wiki` or `copilot plugin update markitdown`; to refresh the catalog, run `copilot plugin marketplace update simorex-skills`.
+Install only the plugins you want. In a new Copilot CLI session, verify `/skills info llm-wiki` or `/skills info markitdown`. To update a plugin, run `copilot plugin update llm-wiki` or `copilot plugin update markitdown`; to refresh the catalog, run `copilot plugin marketplace update simorex-skills`.
 
 ## 2. Choose a task
 
@@ -33,7 +33,7 @@ Install only the plugins you want. In a new Copilot CLI session, verify `/skills
 
 **Shared GitHub memory:** Also install and authenticate the [GitHub CLI](https://cli.github.com/) on the intended host. Use a dedicated repository with an existing branch and an initial commit. The host, repository and branch must come from trusted context.
 
-> Use remote-llm-wiki to initialize our project's shared memory in the dedicated repository we agreed on. If you cannot identify its host, repository or branch from trusted context, ask me first.
+> Use llm-wiki to initialize our project's shared memory in the dedicated repository we agreed on. If you cannot identify its host, repository or branch from trusted context, ask me first.
 
 **Local documents:** Install Python 3.10+ and the official MarkItDown package in the interpreter the helper uses:
 
@@ -47,7 +47,7 @@ MarkItDown must already be installed: the skill does not install packages for yo
 
 ## 3. Read the focused guides
 
-- [Remote LLM Wiki](remote-llm-wiki.md): Init / Ingest / Query / Lint, concurrency and source provenance.
+- [LLM Wiki](llm-wiki.md): Init / Ingest / Query / Lint, concurrency and source provenance.
 - [MarkItDown](markitdown.md): extract / convert / batch, local file boundaries and limitations.
 
 ## Scope and authorization

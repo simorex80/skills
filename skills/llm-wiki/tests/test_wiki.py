@@ -1,6 +1,6 @@
-"""Offline contract tests for Remote LLM Wiki.
+"""Offline contract tests for LLM Wiki.
 
-Run: python -m unittest discover -s skills/remote-llm-wiki/tests -v
+Run: python -m unittest discover -s skills/llm-wiki/tests -v
 """
 import contextlib
 import hashlib
