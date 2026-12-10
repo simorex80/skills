@@ -1,7 +1,9 @@
 """Working-tree storage for LLM Wiki. No Git or network operations."""
 
+import hashlib
 import ntpath
 import os
+import re
 import stat
 import tempfile
 from pathlib import Path, PureWindowsPath
@@ -73,6 +75,19 @@ class LocalWiki:
     def read(self, path: str) -> str:
         return self._path(path).read_bytes().decode("utf-8")
 
+    def _read_bytes_if_present(self, name: str) -> bytes | None:
+        path = self._path(name)
+        try:
+            return path.read_bytes()
+        except FileNotFoundError:
+            return None
+
+    def read_with_version(self, path: str) -> dict[str, str | None]:
+        data = self._read_bytes_if_present(path)
+        if data is None:
+            return {"content": None, "version": None}
+        return {"content": data.decode("utf-8"), "version": hashlib.sha256(data).hexdigest()}
+
     def lint(self) -> dict:
         return model.lint_report(set(self.list_files()), self.read)
 
@@ -94,10 +109,23 @@ class LocalWiki:
         return os.path.normcase(name)
 
     def apply(self, plan: object) -> dict:
+        if not isinstance(plan, dict):
+            raise model.WikiError("Expected a JSON change plan.")
+        expected = plan.get("expected")
+        if not isinstance(expected, dict):
+            raise model.WikiError("Local apply requires an expected version map.")
+        changes = {key: value for key, value in plan.items() if key != "expected"}
         entries = self._entries()
-        model.validate_plan(plan, set(entries))
-        upsert = plan.get("upsert", {})
-        delete = plan.get("delete", [])
+        model.validate_plan(changes, set(entries))
+        upsert = changes.get("upsert", {})
+        delete = changes.get("delete", [])
+        if expected.keys() != {*upsert, *delete}:
+            raise model.WikiError("Provide an expected version for exactly the paths being changed.")
+        for name, version in expected.items():
+            if version is None and name in upsert:
+                continue
+            if not isinstance(version, str) or not re.fullmatch(r"[0-9a-f]{64}", version):
+                raise model.WikiError(f"Invalid expected version for {name!r}.")
         existing_keys = {self._key(path): path for path in entries}
         file_keys = {self._key(path) for path in [*upsert, *delete]}
         seen = {}
@@ -118,10 +146,12 @@ class LocalWiki:
                 if (existing is not None and existing != relative
                         or existing is None and parent.exists()):
                     raise model.WikiError(f"Local path aliases an existing entry: {name!r}")
-        for name in delete:
-            if entries.get(name) is None:
-                raise model.WikiError(f"Cannot delete a missing or nonregular file: {name!r}")
-        model.validate_update(entries, self.read, plan)
+        model.validate_update(entries, self.read, changes)
+        for name, version in expected.items():
+            data = self._read_bytes_if_present(name)
+            actual = None if data is None else hashlib.sha256(data).hexdigest()
+            if actual != version:
+                raise model.WikiError(f"Local file changed: {name!r}. Reread and recompute the plan.")
         return self._write(upsert, delete, status="applied")
 
     def _write(self, upsert: dict[str, str], delete: list[str], *, status: str) -> dict:

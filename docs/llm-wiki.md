@@ -52,8 +52,12 @@ The plugin defines the fixed layout; teams add knowledge, not local schema rules
 See [prompt examples](../examples/llm-wiki/prompts.md), including prompts that leave destination resolution to the consuming agent.
 
 In local mode, Init and Ingest report written and deleted files instead of
-committing. Changes are validated before writing, but an I/O error can leave a
-partial update. Query and Lint do not modify files in either mode.
+committing. `apply` now requires the versions returned by `read --with-version`
+for all replaced or deleted files and `null` for new files. Old local plans
+without `expected` are rejected. A mismatch stops the plan before writing.
+This check does not lock the files, and an I/O error can still leave a partial
+update; follow the [local recovery steps](../skills/llm-wiki/references/local.md).
+Query and Lint do not modify files in either mode.
 
 For manual execution, use `wiki.ps1` in PowerShell or `wiki.sh` in Bash. Follow the [launcher instructions](../skills/llm-wiki/SKILL.md#run-the-helper) to let Copilot CLI save approval for the specific launcher. Shell approval does not authorize writes to the wiki.
 

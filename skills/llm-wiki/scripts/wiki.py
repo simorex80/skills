@@ -302,13 +302,18 @@ def _local_main(argv: list[str]) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("init", "lint", "list"):
         commands.add_parser(command)
-    commands.add_parser("read").add_argument("path")
+    read = commands.add_parser("read")
+    read.add_argument("path")
+    read.add_argument("--with-version", action="store_true", help="Return JSON with content and its version.")
     commands.add_parser("apply").add_argument("--plan", required=True, help="UTF-8 JSON file, or - for stdin.")
     args = parser.parse_args(argv)
     try:
         local = LocalWiki(args.root)
         if args.command == "read":
-            sys.stdout.buffer.write(local.read(args.path).encode("utf-8"))
+            if args.with_version:
+                print(json.dumps(local.read_with_version(args.path)))
+            else:
+                sys.stdout.buffer.write(local.read(args.path).encode("utf-8"))
         elif args.command == "apply":
             print(json.dumps(local.apply(_load_plan(args.plan))))
         else:

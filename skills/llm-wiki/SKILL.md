@@ -63,7 +63,8 @@ Append, never rewrite, a log entry
 requires an `ingest` entry. Raw files are append-only. Do not try to fix a
 mismatched V1 manifest through an ingestion plan.
 
-Example plan for a newly initialized wiki:
+Example plan for a newly initialized wiki. For local `apply`, also include
+the required `expected` map from the [local backend guide](references/local.md).
 
 ```json
 {
