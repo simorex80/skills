@@ -86,14 +86,14 @@ Use Python 3.13 and [pipx](https://pipx.pypa.io/stable/installation/). Run `pipx
    reviewPython=$(python3.13 -c 'import sys; print(sys.executable)')
    ```
 
-2. In the same terminal, install the SkillEvaluator and Semgrep versions used by CI. The `security` extra includes Bandit and pip-audit. Inject Semgrep so SkillEvaluator can find it in its own environment.
+2. In the same terminal, install the pinned SkillEvaluator and Semgrep versions for reproducible local scans; CI installs current releases. The `security` extra includes Bandit and pip-audit. Inject Semgrep so SkillEvaluator can find it in its own environment.
 
    ```sh
    pipx install --python "$reviewPython" "skillevaluator[security]==1.2.1"
    pipx inject skillevaluator "semgrep==1.187.0"
    ```
 
-3. If `skillspector` is not already on your `PATH`, install the PyPI release used by CI in a separate pipx environment.
+3. If `skillspector` is not already on your `PATH`, install the pinned PyPI release for reproducible local scans in a separate pipx environment.
 
    ```sh
    pipx install --python "$reviewPython" "skillspector==2.13.7"
@@ -104,7 +104,7 @@ Use Python 3.13 and [pipx](https://pipx.pypa.io/stable/installation/). Run `pipx
    - **Windows:** SkillEvaluator 1.2.1 does not download Gitleaks automatically. On x64 Windows, download `gitleaks_8.30.0_windows_x64.zip` and `gitleaks_8.30.0_checksums.txt` from the release. Compare `Get-FileHash .\gitleaks_8.30.0_windows_x64.zip -Algorithm SHA256` with the matching entry before extracting `gitleaks.exe` into a directory on your user `PATH`. Open a new PowerShell window after changing `PATH` and check that `gitleaks version` reports `8.30.0`. The release does not provide a native Windows ARM64 archive.
    - **Linux and macOS:** On x64 and ARM64, SkillEvaluator downloads and verifies the pinned binary when a check first needs it and no `gitleaks` is on `PATH`. For offline use or a platform without a managed build, install a compatible release binary on `PATH` before running the check.
 
-5. In the terminal you will use to run SkillEvaluator, point it at the SkillSpector executable on `PATH` and require Semgrep, as in CI.
+5. In the terminal you will use for local scans, point SkillEvaluator at the SkillSpector executable on `PATH` and require Semgrep. CI also requires Semgrep, but detects the installed SkillSpector automatically without an explicit path override.
 
    Windows (PowerShell):
    ```powershell
@@ -132,7 +132,7 @@ skillevaluator validate ./skills/markitdown --tiers 1 --no-llm --continue-on-fai
 skillevaluator validate ./skills --tiers 1 --no-llm --continue-on-failure -r cli,json,markdown -o reports/skills
 ```
 
-The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. The scanner and marketplace test runner share [the same discovery module](.github/scripts/discover_skills.py) for `skills/*/SKILL.md`. The scan summary distinguishes passed, blocked, and incomplete scans, and per-skill logs and reports are available in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
+The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. The scanner and marketplace test runner share [the same discovery module](.github/scripts/discover_skills.py) for `skills/*/SKILL.md`. As each scan finishes, its output appears in that skill's group in the job log. The scan summary distinguishes passed, blocked, and incomplete scans, and per-skill logs and reports are available in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
 
 ## Development and tests
 
