@@ -21,7 +21,7 @@ These are agent instructions, not an OS sandbox. For documents from untrusted se
 
 ## Requirements
 
-- Python 3.10+ and `markitdown[all]>=0.1.9` installed **in the same interpreter** used to run this skill. Use an isolated environment and a trusted package index. `[all]` installs optional dependencies, not ExifTool, the OCR plugin, or credentials. Do not install packages automatically.
+- Python 3.10+ and `markitdown[all]` installed **in the same interpreter** used to run this skill. Use an isolated environment and a trusted package index. `[all]` installs optional dependencies, not ExifTool, the OCR plugin, or credentials. Do not install packages automatically.
 - Local inputs must reside in the current workspace. Supported extensions: `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.xls`, `.msg`, `.epub`, `.ipynb`, `.zip`, `.html`, `.htm`, `.rss`, `.atom`, `.csv`, `.tsv`, `.json`, `.xml`, `.txt`, `.md` (single-file only), and `.jpg`, `.jpeg`, `.png`, `.wav`, `.mp3`, `.m4a`, `.mp4` (metadata only; requires a trusted ExifTool configured via absolute `EXIFTOOL_PATH`).
 
 ## Run the helper

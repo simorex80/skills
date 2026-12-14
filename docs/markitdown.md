@@ -11,7 +11,7 @@ The MarkItDown skill uses Microsoft's Python API to extract, convert, or batch *
 Install Python 3.10+ and the official package **in the same interpreter** used by the helper. For the supported Office/PDF inputs:
 
 ```sh
-python -m pip install 'markitdown[all]>=0.1.9'
+python -m pip install 'markitdown[all]'
 ```
 
 The skill does not install dependencies automatically. `[all]` installs the optional Python dependencies; it does not configure credentials, ExifTool, FFmpeg, or the OCR plugin. Check the upstream package metadata for interpreter compatibility.
