@@ -6,7 +6,7 @@ Reusable skills for GitHub Copilot CLI, Claude Code, and the Agent Skills CLI (`
 
 | Skill | Purpose | Guide | Examples |
 | --- | --- | --- | --- |
-| [Remote LLM Wiki](skills/remote-llm-wiki/SKILL.md) | Share project knowledge in a dedicated remote GitHub repository without cloning it. | [Guide](docs/remote-llm-wiki.md) | [Prompts and sample memory](examples/remote-llm-wiki/README.md) |
+| [LLM Wiki](skills/llm-wiki/SKILL.md) | Curate project memory in the current project or a dedicated GitHub repository. | [Guide](docs/llm-wiki.md) | [Prompts and sample memory](examples/llm-wiki/README.md) |
 | [MarkItDown](skills/markitdown/SKILL.md) | Extract, convert, or batch local documents into Markdown using Microsoft's MarkItDown Python API. | [Guide](docs/markitdown.md) | [Prompts](examples/markitdown/prompts.md) |
 
 ## Install
@@ -36,17 +36,17 @@ Register the marketplace, then install only the plugins you want:
 ```sh
 copilot plugin marketplace add simorex80/skills
 copilot plugin marketplace browse simorex-skills
-copilot plugin install remote-llm-wiki@simorex-skills
+copilot plugin install llm-wiki@simorex-skills
 copilot plugin install markitdown@simorex-skills
 ```
 
-Each plugin is independent. Restart the session to verify skill discovery. To update an installed plugin, use `copilot plugin update remote-llm-wiki` or `copilot plugin update markitdown`. Refresh the catalog with `copilot plugin marketplace update simorex-skills`.
+Each plugin is independent. Restart the session to verify skill discovery. To update an installed plugin, use `copilot plugin update llm-wiki` or `copilot plugin update markitdown`. Refresh the catalog with `copilot plugin marketplace update simorex-skills`.
 
 ### Claude Code plugins (independent)
 
 ```sh
 claude plugin marketplace add simorex80/skills
-claude plugin install remote-llm-wiki@simorex-skills
+claude plugin install llm-wiki@simorex-skills
 claude plugin install markitdown@simorex-skills
 ```
 
@@ -57,7 +57,7 @@ See the [getting-started guide](docs/getting-started.md) for prerequisites and a
 ## Documentation
 
 - [Getting started](docs/getting-started.md)
-- [Remote LLM Wiki guide](docs/remote-llm-wiki.md) · [prompt examples](examples/remote-llm-wiki/prompts.md) · [sample memory](examples/remote-llm-wiki/sample-memory/)
+- [LLM Wiki guide](docs/llm-wiki.md) · [prompt examples](examples/llm-wiki/prompts.md) · [sample memory](examples/llm-wiki/sample-memory/)
 - [MarkItDown guide](docs/markitdown.md) · [prompt examples](examples/markitdown/prompts.md)
 
 The `SKILL.md` files contain the operational instructions for agents. The guides explain usage for people; examples are illustrative and contain no real secrets or project data.
@@ -86,14 +86,14 @@ Use Python 3.13 and [pipx](https://pipx.pypa.io/stable/installation/). Run `pipx
    reviewPython=$(python3.13 -c 'import sys; print(sys.executable)')
    ```
 
-2. In the same terminal, install the SkillEvaluator and Semgrep versions used by CI. The `security` extra includes Bandit and pip-audit. Inject Semgrep so SkillEvaluator can find it in its own environment.
+2. In the same terminal, install the pinned SkillEvaluator and Semgrep versions for reproducible local scans; CI installs current releases. The `security` extra includes Bandit and pip-audit. Inject Semgrep so SkillEvaluator can find it in its own environment.
 
    ```sh
    pipx install --python "$reviewPython" "skillevaluator[security]==1.2.1"
    pipx inject skillevaluator "semgrep==1.187.0"
    ```
 
-3. If `skillspector` is not already on your `PATH`, install the PyPI release used by CI in a separate pipx environment.
+3. If `skillspector` is not already on your `PATH`, install the pinned PyPI release for reproducible local scans in a separate pipx environment.
 
    ```sh
    pipx install --python "$reviewPython" "skillspector==2.13.7"
@@ -104,7 +104,7 @@ Use Python 3.13 and [pipx](https://pipx.pypa.io/stable/installation/). Run `pipx
    - **Windows:** SkillEvaluator 1.2.1 does not download Gitleaks automatically. On x64 Windows, download `gitleaks_8.30.0_windows_x64.zip` and `gitleaks_8.30.0_checksums.txt` from the release. Compare `Get-FileHash .\gitleaks_8.30.0_windows_x64.zip -Algorithm SHA256` with the matching entry before extracting `gitleaks.exe` into a directory on your user `PATH`. Open a new PowerShell window after changing `PATH` and check that `gitleaks version` reports `8.30.0`. The release does not provide a native Windows ARM64 archive.
    - **Linux and macOS:** On x64 and ARM64, SkillEvaluator downloads and verifies the pinned binary when a check first needs it and no `gitleaks` is on `PATH`. For offline use or a platform without a managed build, install a compatible release binary on `PATH` before running the check.
 
-5. In the terminal you will use to run SkillEvaluator, point it at the SkillSpector executable on `PATH` and require Semgrep, as in CI.
+5. In the terminal you will use for local scans, point SkillEvaluator at the SkillSpector executable on `PATH` and require Semgrep. CI also requires Semgrep, but detects the installed SkillSpector automatically without an explicit path override.
 
    Windows (PowerShell):
    ```powershell
@@ -132,7 +132,7 @@ skillevaluator validate ./skills/markitdown --tiers 1 --no-llm --continue-on-fai
 skillevaluator validate ./skills --tiers 1 --no-llm --continue-on-failure -r cli,json,markdown -o reports/skills
 ```
 
-The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. The scanner and marketplace test runner share [the same discovery module](.github/scripts/discover_skills.py) for `skills/*/SKILL.md`. The scan summary distinguishes passed, blocked, and incomplete scans, and per-skill logs and reports are available in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
+The [CI workflow](.github/workflows/skill-evaluator.yml) runs [the scan script](.github/scripts/scan_skills.py) against all distributed skills. The scanner and marketplace test runner share [the same discovery module](.github/scripts/discover_skills.py) for `skills/*/SKILL.md`. As each scan finishes, its output appears in that skill's group in the job log. The scan summary distinguishes passed, blocked, and incomplete scans, and per-skill logs and reports are available in the `skillevaluator-reports` artifact. Missing scanner evidence fails the gate, as does a raw SkillSpector risk score above 50; the local CLI exit code alone does not enforce that repository-specific threshold.
 
 ## Development and tests
 
@@ -149,7 +149,7 @@ Run all local syntax and unit test suites with the unified helper script:
 Or run each suite individually (on Windows, use `py -3` if `python` is not on your `PATH`):
 
 ```sh
-python -m unittest discover -s skills/remote-llm-wiki/tests -v
+python -m unittest discover -s skills/llm-wiki/tests -v
 python -m unittest discover -s skills/markitdown/tests -v
 python -m unittest discover -s tests -v
 ```
@@ -158,7 +158,7 @@ The [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) discov
 
 The unit and regression tests run without GitHub credentials or an installed MarkItDown converter. CI also runs the skill-specific runtime matrices, native launcher smoke tests, and real converter integration smoke tests with the MarkItDown and document-generation dependencies installed.
 
-The root `tests/` suite checks marketplace metadata and shared skill documentation requirements without importing plugin code. Tests that exercise plugin code live in `skills/<name>/tests/`, including the Remote LLM Wiki check for its public example in the source checkout.
+The root `tests/` suite checks marketplace metadata and shared skill documentation requirements without importing plugin code. Tests that exercise plugin code live in `skills/<name>/tests/`, including the LLM Wiki check for its public example in the source checkout.
 
 The [skill distribution workflow](.github/workflows/skills-distribution.yml) checks the root plugin manifest, discovers every `skills/*/SKILL.md`, and verifies standalone installation with the current skills CLI on relevant PRs, main branch changes, and weekly. It installs into a disposable directory with telemetry disabled; these are compatibility checks, not catalog registration or synthetic download events.
 

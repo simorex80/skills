@@ -15,6 +15,15 @@ LAUNCH = (
 
 
 class LauncherSmokeTests(unittest.TestCase):
+    def test_local_help_from_outside_skill(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            result = subprocess.run(
+                [*LAUNCH, "local", "--help"], cwd=cwd,
+                capture_output=True, text=True, timeout=15,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--root", result.stdout)
+
     def test_snapshot_help_from_outside_skill(self):
         with tempfile.TemporaryDirectory() as cwd:
             result = subprocess.run(

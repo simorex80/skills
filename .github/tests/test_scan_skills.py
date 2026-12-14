@@ -58,7 +58,7 @@ class ScanSkillsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.scan.read_verdict(self.root, 0)
 
-    def test_scans_every_skill_and_keeps_raw_output_out_of_the_console(self):
+    def test_scans_every_skill_and_replays_its_log_with_workflow_commands_disabled(self):
         for name in ("skills/a-blocked", "skills/b-incomplete", "skills/z-passed", ".agents/skills/internal"):
             directory = self.root / name
             directory.mkdir(parents=True)
@@ -66,7 +66,6 @@ class ScanSkillsTests(unittest.TestCase):
         reports = self.root / "reports"
         summary = self.root / "summary.md"
         output = io.StringIO()
-        command_line = b"::notice::fixture scanner output\n"
 
         def fake_scan(command, *, cwd, stdout, stderr, check):
             self.assertEqual(cwd, self.root)
@@ -74,7 +73,7 @@ class ScanSkillsTests(unittest.TestCase):
             folder = Path(command[command.index("-o") + 1])
             if folder.name != "b-incomplete":
                 self.report(folder, 51 if folder.name == "a-blocked" else 50)
-            stdout.write(command_line)
+            stdout.write(f"::notice::fixture output for {folder.name}\n".encode())
             return subprocess.CompletedProcess(command, 0)
 
         with patch.object(self.scan.subprocess, "run", side_effect=fake_scan) as process:
@@ -87,5 +86,22 @@ class ScanSkillsTests(unittest.TestCase):
         self.assertIn("**1 incomplete**", text)
         self.assertIn("skills/z-passed/", text)
         self.assertNotIn(".agents", text)
-        self.assertEqual((reports / "skills" / "z-passed" / "scan.log").read_bytes(), command_line)
-        self.assertNotIn("fixture scanner output", output.getvalue())
+        lines = iter(output.getvalue().splitlines())
+        tokens = set()
+        for name in ("a-blocked", "b-incomplete", "z-passed"):
+            with self.subTest(skill=name):
+                message = f"::notice::fixture output for {name}"
+                self.assertEqual(
+                    (reports / "skills" / name / "scan.log").read_bytes(),
+                    (message + "\n").encode(),
+                )
+                self.assertEqual(next(lines, None), f"::group::'skills/{name}'")
+                stop = next(lines, "")
+                self.assertRegex(stop, r"^::stop-commands::[0-9a-f]{32}$")
+                token = stop.removeprefix("::stop-commands::")
+                self.assertNotIn(token, tokens)
+                tokens.add(token)
+                self.assertEqual(next(lines, None), message)
+                self.assertEqual(next(lines, None), f"::{token}::")
+                self.assertEqual(next(lines, None), "::endgroup::")
+        self.assertEqual(list(lines), [])

@@ -36,9 +36,9 @@ Expected: a recursive batch and a per-file summary with converted, skipped and f
 
 ## Read a document and update shared project memory (composed workflow)
 
-> Use markitdown to read `documents/architecture-decisions.pdf`. Distinguish confirmed decisions from open questions and retain the document's provenance. Then use remote-llm-wiki to ingest the findings into the dedicated memory repository `github.com/ORG/MEMORY-REPO` on branch `main`, preserving the source reference. Before writing, confirm that this repository and branch are the intended destination.
+> Use markitdown to read `documents/architecture-decisions.pdf`. Distinguish confirmed decisions from open questions and retain the document's provenance. Then use llm-wiki to ingest the findings into the dedicated memory repository `github.com/ORG/MEMORY-REPO` on branch `main`, preserving the source reference. Before writing, confirm that this repository and branch are the intended destination.
 
-Expected: MarkItDown extracts local content; Copilot interprets it; Remote LLM Wiki performs an authorized GitHub commit using the authenticated `gh` identity. **The original PDF is not uploaded automatically**. If preserving the original binary is required, arrange that separately; wiki ingestion may store a faithful Markdown source capture instead. The repository, host and branch in this prompt are placeholders to replace with a real trusted target.
+Expected: MarkItDown extracts local content; Copilot interprets it; LLM Wiki performs an authorized GitHub commit using the authenticated `gh` identity. **The original PDF is not uploaded automatically**. If preserving the original binary is required, arrange that separately; wiki ingestion may store a faithful Markdown source capture instead. The repository, host and branch in this prompt are placeholders to replace with a real trusted target.
 
 ## Ask naturally without naming the skill
 

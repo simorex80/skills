@@ -1,0 +1,9 @@
+{
+  "upsert": {
+    "raw/2026-11-21-decision.md": "# Decision\n\nThe project will use PostgreSQL.\n",
+    "wiki/sources/2026-11-21-decision.md": "# Database decision\n\nPostgreSQL was selected. [Original](../../raw/2026-11-21-decision.md)\n",
+    "wiki/concepts/database.md": "# Database\n\nUse PostgreSQL. [Decision](../sources/2026-11-21-decision.md)\n",
+    "wiki/index.md": "# Index\n\n## Sources\n\n- [Database decision](sources/2026-11-21-decision.md)\n\n## Entities\n\n## Concepts\n\n- [Database](concepts/database.md)\n\n## Syntheses\n",
+    "wiki/log.md": "# Log\n\n## [2026-11-21] ingest | Record database decision\n"
+  }
+}

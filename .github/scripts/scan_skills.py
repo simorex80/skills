@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from uuid import uuid4
 
 from discover_skills import discover
 
@@ -28,6 +29,18 @@ def read_verdict(folder: Path, exit_code: int) -> tuple[bool, int]:
     return exit_code == 0 and passed and risk <= RISK_LIMIT, risk
 
 
+def replay_scan_log(log_path: Path) -> None:
+    # Scanner output may include workflow commands quoted from a skill.
+    resume_token = uuid4().hex
+    print(f"::stop-commands::{resume_token}", flush=True)
+    try:
+        with log_path.open(encoding="utf-8", errors="replace") as log:
+            for line in log:
+                print(line, end="" if line.endswith("\n") else "\n")
+    finally:
+        print(f"::{resume_token}::", flush=True)
+
+
 def scan_one(root: Path, skill: Path, output: Path) -> tuple[str, str, str]:
     output.mkdir(parents=True)
     path = skill.relative_to(root).as_posix()
@@ -45,6 +58,7 @@ def scan_one(root: Path, skill: Path, output: Path) -> tuple[str, str, str]:
             except OSError as error:
                 log.write(f"Could not launch SkillEvaluator: {error}\n".encode("utf-8"))
                 result = None
+        replay_scan_log(log_path)
     finally:
         print("::endgroup::", flush=True)
 
