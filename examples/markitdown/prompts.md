@@ -1,6 +1,6 @@
 # MarkItDown — copyable prompt examples
 
-These prompts target **GitHub Copilot CLI**, with the plugin installed and a compatible Microsoft MarkItDown package available to the helper's Python interpreter. Document paths are examples: the files must already exist **inside the current workspace**. The skill does not download remote URLs, install dependencies or enable OCR services.
+These prompts target **GitHub Copilot CLI**, with the plugin installed and Microsoft MarkItDown available to the helper's Python interpreter. Local document paths are examples: the files must already exist **inside the current workspace**. Network services are opt-in. The skill does not install dependencies.
 
 Copilot may select MarkItDown automatically for a document task, but selection is not guaranteed. Name the skill explicitly when you need this particular converter.
 
@@ -50,8 +50,10 @@ Expected: Copilot can choose MarkItDown if available and relevant. It may instea
 
 > Read `scanned-contract.pdf` and summarize it using markitdown. If text extraction fails or seems incomplete, explain the limitation instead of inventing missing content.
 
-Expected: image-only scans may produce empty or incomplete Markdown. No OCR is configured. If a file is missing, outside the workspace, or supplied only as a URL, the agent should request an approved local copy.
+Expected: image-only scans may produce empty or incomplete Markdown. The agent should report gaps instead of automatically using OCR or switching to a different input.
 
-## Supported formats and boundaries
+## Read an explicit public URL
 
-The wrapper accepts `pdf`, `docx`, `pptx`, `xlsx`, `html`, `htm`, `csv`, `json`, `xml` and `txt`. Each file is limited to 25 MiB input and 4 MiB extracted output, with a default timeout of 60 seconds (configurable up to 300 seconds). MarkItDown processes document content with the agent's OS permissions: use an externally isolated environment for untrusted documents.
+> Use MarkItDown to fetch `https://example.com/` and summarize it. Don't open links from the page.
+
+See the [guide](../../docs/markitdown.md) for local formats, external services and input limits.

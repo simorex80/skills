@@ -8,7 +8,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "convert.py"
@@ -152,7 +151,7 @@ class TestConvert(unittest.TestCase):
             with self.subTest(name=name):
                 with self.assertRaisesRegex(converter.ConversionError, "Only local"):
                     converter.extract(self.workspace, name)
-        other = self.workspace / "archive.zip"
+        other = self.workspace / "unsupported.exe"
         other.touch()
         with self.assertRaisesRegex(converter.ConversionError, "Unsupported"):
             converter.extract(self.workspace, other.name)
@@ -259,15 +258,21 @@ class TestConvert(unittest.TestCase):
             package = Path(packages) / "markitdown"
             package.mkdir()
             (package / "__init__.py").write_text(
+                "from types import SimpleNamespace\n"
+                "StreamInfo = SimpleNamespace\n"
+                "converters = SimpleNamespace(PdfConverter=object)\n"
                 "class MarkItDown:\n"
-                "    def __init__(self, *, enable_plugins):\n"
-                "        assert enable_plugins is False\n"
-                "    def convert_local(self, source):\n"
+                "    def __init__(self, *, enable_builtins, enable_plugins, archive_limits):\n"
+                "        assert enable_builtins is enable_plugins is False\n"
+                "    def register_converter(self, converter): pass\n"
+                "    def convert_stream(self, stream, *, stream_info):\n"
                 "        class Result:\n"
-                "            text_content = '# child ' + source.rsplit('.', 1)[-1]\n"
+                "            text_content = '# child ' + stream_info.extension[1:]\n"
                 "        return Result()\n",
                 encoding="utf-8",
             )
+            (package / "_archive.py").write_text(
+                "from types import SimpleNamespace as ArchiveLimits\n", encoding="utf-8")
             (self.workspace / "markitdown.py").write_text(
                 "raise SystemExit('workspace module must not be imported')\n", encoding="utf-8")
             result = Path(out) / "result.md"
@@ -310,28 +315,15 @@ class TestConvert(unittest.TestCase):
     def test_worker_disables_plugins(self):
         target = self.workspace / "result.md"
 
-        class FakeMarkItDown:
-            def __init__(self, *, enable_plugins):
-                if enable_plugins:
-                    raise ValueError("plugins must stay disabled")
-
-            def convert_local(self, source):
-                if source != str(self_source):
-                    raise ValueError("wrong source")
-                return SimpleNamespace(text_content="# x")
-
-        self_source = self.source
-        with patch.dict(sys.modules, {"markitdown": SimpleNamespace(MarkItDown=FakeMarkItDown)}), \
-             patch.object(converter, "_limit_worker_resources"):
+        with patch.object(converter.parity, "_convert_builtin", return_value="# x") as convert, \
+                patch.object(converter, "_limit_worker_resources"):
             self.assertEqual(converter._worker(self.source, target), 0)
+        self.assertEqual(convert.call_args.args[2], "PdfConverter")
         self.assertEqual(target.read_bytes(), b"# x")
 
     def test_worker_rejects_non_string_content(self):
         target = self.workspace / "result.md"
-        fake = lambda **kwargs: SimpleNamespace(
-            convert_local=lambda source: SimpleNamespace(text_content=None)
-        )
-        with patch.dict(sys.modules, {"markitdown": SimpleNamespace(MarkItDown=fake)}), \
+        with patch.object(converter.parity, "convert_local_stream", return_value=None), \
              patch.object(converter, "_limit_worker_resources"), \
              patch("sys.stderr", io.StringIO()) as stderr:
             self.assertEqual(converter._worker(self.source, target), 1)
@@ -343,7 +335,7 @@ class TestConvert(unittest.TestCase):
         folder.mkdir()
         (folder / "a.html").write_text("<h1>Hello</h1>", encoding="utf-8")
         (folder / "b.csv").write_text("a,b", encoding="utf-8")
-        (folder / "skip.zip").touch()
+        (folder / "skip.exe").touch()
         def worker(source, output, timeout):
             if source.name == "b.csv":
                 raise converter.ConversionError("bad document")

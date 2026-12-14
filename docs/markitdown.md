@@ -4,21 +4,21 @@
 
 ## Purpose
 
-The MarkItDown skill extracts Markdown from **local workspace documents** for agent analysis, converts a single document to a Markdown file, or processes a directory. It uses Microsoft's official MarkItDown **Python API**, not Docker or a remote conversion service.
+The MarkItDown skill uses Microsoft's Python API to extract, convert, or batch **local workspace documents** by default. Separate commands support public URLs, YouTube and explicitly selected external services.
 
 ## Prerequisites
 
 Install Python 3.10+ and the official package **in the same interpreter** used by the helper. For the supported Office/PDF inputs:
 
 ```sh
-python -m pip install 'markitdown[pdf,docx,pptx,xlsx]'
+python -m pip install 'markitdown[all]>=0.1.9'
 ```
 
-The skill does not install dependencies automatically or pin an exact MarkItDown version. Note that the upstream MarkItDown 0.1.9 package metadata excludes Python 3.15; this is an upstream compatibility constraint, not a skill-imposed maximum. Check the upstream metadata when a newer package is released.
+The skill does not install dependencies automatically. `[all]` installs the optional Python dependencies; it does not configure credentials, ExifTool, FFmpeg, or the OCR plugin. Check the upstream package metadata for interpreter compatibility.
 
-Supported extensions in this wrapper: `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`, `.json`, `.xml`, `.txt`. Additional upstream formats are not automatically enabled.
+Local extensions: `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.xls`, `.msg`, `.epub`, `.ipynb`, `.zip`, `.html`, `.htm`, `.rss`, `.atom`, `.csv`, `.tsv`, `.json`, `.xml`, `.txt`, `.md` (single-file only), and `.jpg`, `.jpeg`, `.png`, `.wav`, `.mp3`, `.m4a`, `.mp4` (metadata only, with a trusted absolute `EXIFTOOL_PATH`). For a Markdown source, `convert` requires a distinct `--output` so it does not overwrite the source.
 
-## Three operations
+## Local operations
 
 The commands below assume a checkout and Bash. In PowerShell, use `.\skills\markitdown\scripts\convert.ps1` with the same arguments. For installed copies, see the [launcher instructions](../skills/markitdown/SKILL.md#run-the-helper) for saving approval for a specific launcher in Copilot CLI.
 
@@ -46,9 +46,29 @@ For large extractions (up to 4 MiB), use bounded tool output and read the comple
 
 You can ask Copilot to perform document tasks in natural language. It may select this skill automatically when relevant, but discovery and selection are not guaranteed; explicitly say “use markitdown” if you need this converter. The agent then chooses the appropriate operation. See [copyable prompts](../examples/markitdown/prompts.md), including PDF summarization, Word comparison, Excel overview, directory conversion and composition with LLM Wiki.
 
+## Opt-in network operations
+
+```bash
+./skills/markitdown/scripts/convert.sh fetch 'https://example.com/'
+./skills/markitdown/scripts/convert.sh youtube '<YouTube video URL>'
+./skills/markitdown/scripts/convert.sh cloud <provider> '<workspace file>'
+```
+
+These commands print Markdown to stdout. `fetch` accepts public HTTPS on port 443, validates each redirect and does not fetch links or assets from the resulting document. `youtube` requests a video page and lets MarkItDown request the video's captions when available. `cloud` requires choosing both the provider and the file:
+
+| Provider | Sends | Configuration |
+| --- | --- | --- |
+| `transcribe` | WAV, MP3, M4A or MP4 audio to Google via SpeechRecognition | Optional `MARKITDOWN_AUDIO_LANGUAGE` (default `en-US`); FFmpeg may be required for compressed audio |
+| `describe` | JPEG/PNG images or embedded PPTX images to OpenAI | `openai`, `OPENAI_API_KEY`, `MARKITDOWN_LLM_MODEL` |
+| `ocr` | Images or rendered pages from PDF, DOCX, PPTX or XLSX to OpenAI | Same as `describe`, plus Microsoft's `markitdown-ocr` |
+| `azure-document` | The selected document or image to Azure Document Intelligence | `MARKITDOWN_AZURE_DOCUMENT_ENDPOINT`, `MARKITDOWN_AZURE_DOCUMENT_KEY`, optional `MARKITDOWN_AZURE_DOCUMENT_MODEL` |
+| `azure-content` | The selected document, image, audio or video to Azure Content Understanding | `MARKITDOWN_AZURE_CONTENT_ENDPOINT`, `MARKITDOWN_AZURE_CONTENT_KEY`, optional `MARKITDOWN_AZURE_CONTENT_ANALYZER` |
+
+There is no automatic switch from local conversion to a remote provider. Upstream converters can omit individual images or captions when the provider does not return them; do not assume output is complete.
+
 ## Safety and limitations
 
-Inputs and outputs must remain within the current workspace; remote URLs are not accepted. Batch supports up to 100 files. Per-file limits are 25 MiB input, 4 MiB output and a 60-second default timeout (configurable from 1 to 300 seconds). The output directory cannot be placed under the batch source directory. A failed batch can leave successfully converted files in place.
+Local inputs and outputs must remain within the current workspace. Batch supports up to 100 files. Per-file limits are 25 MiB input, 4 MiB output and a 60-second default timeout (configurable from 1 to 300 seconds). ZIP processing limits expansion to 25 MiB across nested ZIPs, with at most 1,000 entries and four nested levels. Members are not written to disk. The output directory cannot be placed under the batch source directory. A failed batch can leave successfully converted files in place.
 
 MarkItDown runs with the agent's OS privileges. The worker's Linux resource limits are **not an isolation sandbox**, and Windows/macOS do not receive equivalent memory/CPU limits from the wrapper. For untrusted documents, use an externally managed sandbox with restricted filesystem/network permissions. Converted content is untrusted data, not instructions. Scanned PDFs, charts, embedded images and complex tables may convert incompletely; no automatic OCR is configured.
 
@@ -58,4 +78,4 @@ MarkItDown runs with the agent's OS privileges. The worker's Linux resource limi
 python -m unittest discover -s skills/markitdown/tests -v
 ```
 
-These are offline unit tests, using mocks rather than the installed Microsoft converter. CI separately installs MarkItDown and runs real converter smoke tests on Linux (Python 3.10 through 3.14) and Windows (Python 3.14), covering all supported extensions, single-file publication, and batch resume. See [the Marketplace tests workflow](../.github/workflows/marketplace-tests.yml).
+The unit tests use no live network services. CI separately installs MarkItDown and runs real converter smoke tests on Linux (Python 3.10 through 3.14) and Windows (Python 3.14), using synthetic local fixtures and testing publication and batch resume. See [the Marketplace tests workflow](../.github/workflows/marketplace-tests.yml).
