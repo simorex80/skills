@@ -32,7 +32,7 @@ class InputError(ValueError):
     """Validation message safe to show without upstream response details."""
 
 
-def _convert_builtin(stream, filename, converter, *, url=None, mimetype=None,
+def _convert_builtin(stream, filename, converter, url=None, mimetype=None,
                      constructor=None, configure=None, **options):
     from markitdown import MarkItDown, StreamInfo, converters
     from markitdown._archive import ArchiveLimits
@@ -163,7 +163,7 @@ def _request(url, address):
         connection.close()
 
 
-def download(value: str, *, allowed_hosts: set[str] | None = None) -> tuple[bytes, str, str]:
+def download(value: str, allowed_hosts: set[str] | None = None) -> tuple[bytes, str, str]:
     for _ in range(6):
         url = _https_url(value)
         if allowed_hosts is not None and url.hostname not in allowed_hosts:

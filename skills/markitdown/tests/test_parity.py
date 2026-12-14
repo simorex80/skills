@@ -96,7 +96,7 @@ class NetworkParityTests(unittest.TestCase):
                 parity._public_address("test.example")
 
     def test_transcription_uses_selected_operation_and_language(self):
-        def transcribe(stream, *, audio_format, language):
+        def transcribe(stream, audio_format, language):
             return f"{audio_format}/{language}: {stream.read().decode()}"
 
         with patch.dict(sys.modules, {"markitdown.converters._transcribe_audio": SimpleNamespace(

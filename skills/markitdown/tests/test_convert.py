@@ -262,10 +262,10 @@ class TestConvert(unittest.TestCase):
                 "StreamInfo = SimpleNamespace\n"
                 "converters = SimpleNamespace(PdfConverter=object)\n"
                 "class MarkItDown:\n"
-                "    def __init__(self, *, enable_builtins, enable_plugins, archive_limits):\n"
+                "    def __init__(self, enable_builtins, enable_plugins, archive_limits):\n"
                 "        assert enable_builtins is enable_plugins is False\n"
                 "    def register_converter(self, converter): pass\n"
-                "    def convert_stream(self, stream, *, stream_info):\n"
+                "    def convert_stream(self, stream, stream_info):\n"
                 "        class Result:\n"
                 "            text_content = '# child ' + stream_info.extension[1:]\n"
                 "        return Result()\n",

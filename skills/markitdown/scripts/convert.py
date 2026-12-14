@@ -37,7 +37,7 @@ def local_path(value: str) -> Path:
     return Path(value)
 
 
-def source_path(workspace: Path, value: str, *, local_format: bool = True) -> Path:
+def source_path(workspace: Path, value: str, local_format: bool = True) -> Path:
     try:
         path = (workspace / local_path(value)).resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -237,7 +237,7 @@ def convert(workspace: Path, source_value: str, destination_value: str | None = 
     return destination
 
 
-def batch(workspace: Path, input_dir: str, output_dir: str, *, recursive: bool = False,
+def batch(workspace: Path, input_dir: str, output_dir: str, recursive: bool = False,
           timeout: int = DEFAULT_TIMEOUT, skip_existing: bool = False) -> dict:
     directory = (workspace / local_path(input_dir)).resolve(strict=True)
     if not directory.is_relative_to(workspace) or not directory.is_dir():
