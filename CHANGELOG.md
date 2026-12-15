@@ -28,6 +28,6 @@ All notable changes to this repository are documented in this file.
 ## Current Distributed Versions
 
 - **Marketplace catalogs** (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`): `1.0.0`
-- **Root plugin manifest** (`plugin.json`): `0.2.0`
-- **`llm-wiki`** (`skills/llm-wiki/`): `0.2.0`
-- **`markitdown`** (`skills/markitdown/`): `0.2.0`
+- **Root plugin manifest** (`plugin.json`): `0.3.0`
+- **`llm-wiki`** (`skills/llm-wiki/`): `0.3.0`
+- **`markitdown`** (`skills/markitdown/`): `0.3.0`
