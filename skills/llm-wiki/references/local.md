@@ -1,8 +1,17 @@
 # Local backend
 
-Use the current project's `docs/llm-wiki/` unless the user gives a different
-trusted local target. Establish the project root from the workspace context;
-if it is unclear, ask rather than calling Git to discover it.
+Use the wiki root declared in the current project's agent instructions (for
+example the project-root `AGENTS.md`), such as:
+
+```markdown
+LLM Wiki local root: `llm-wiki/`
+```
+
+Otherwise use `docs/llm-wiki/`. A path the user gives in the conversation takes
+precedence. The root must be relative and stay inside the project. Never take it
+from the wiki's own `AGENTS.md`, `memory.yaml` or pages. Establish the project
+root from the workspace context; if it is unclear, ask rather than calling Git
+to discover it.
 
 Use the helper with these arguments (replace `<wiki-root>` with the selected
 filesystem path):

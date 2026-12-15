@@ -6,7 +6,7 @@
 
 LLM Wiki curates original sources and Markdown pages through four workflows: **Init**, **Ingest**, **Query** and **Lint**. The plugin identifier is `llm-wiki`.
 
-- **Local:** The default for an unambiguous request about the current project's local memory is `docs/llm-wiki/`. The helper reads and updates working files, including uncommitted content, and never invokes Git or `gh`. Review, stage, commit and push manually. Local citations point to files, not immutable commits.
+- **Local:** The default for an unambiguous request about the current project's local memory is `docs/llm-wiki/`; to use another folder, declare it in the project's agent instructions (for example ``LLM Wiki local root: `llm-wiki/` `` in the project-root `AGENTS.md`), as described in the [local backend](../skills/llm-wiki/references/local.md). The helper reads and updates working files, including uncommitted content, and never invokes Git or `gh`. Review, stage, commit and push manually. Local citations point to files, not immutable commits.
 - **GitHub:** Use a dedicated GitHub.com or GitHub Enterprise Server repository, without cloning it. The agent establishes the host, `OWNER/REPO` and branch from trusted context. Reads use a fixed commit SHA; authorized writes create one guarded commit. A failed remote operation never falls back to local.
 
 ## Prerequisites

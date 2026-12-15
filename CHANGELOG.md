@@ -4,6 +4,9 @@ All notable changes to this repository are documented in this file.
 
 ## [Unreleased]
 
+### Documentation
+- `llm-wiki`: the local wiki root can be declared in the project's agent instructions (for example ``LLM Wiki local root: `llm-wiki/` `` in the project-root `AGENTS.md`); `docs/llm-wiki/` remains the default.
+
 ## [0.3.0] - 2026-12-15
 
 ### Changed

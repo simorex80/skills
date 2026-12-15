@@ -21,7 +21,8 @@ an existing branch and at least one commit.
 ## Choose the backend before reading
 
 - For an unambiguous request about the current project's local memory, use
-  `docs/llm-wiki/` relative to the trusted current project root. Read
+  the wiki root declared in the project's agent instructions, otherwise
+  `docs/llm-wiki/`, relative to the trusted current project root. Read
   [Local backend](references/local.md). Do not invoke Git, `gh`, or the network.
 - For an explicit or approved GitHub target, read the
   [GitHub backend](references/github.md). Fix the host, repository and branch
