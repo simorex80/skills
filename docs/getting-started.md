@@ -38,7 +38,7 @@ Install only the plugins you want. In a new Copilot CLI session, verify `/skills
 **Local documents:** Install Python 3.10+ and the official MarkItDown package in the interpreter the helper uses:
 
 ```sh
-python -m pip install 'markitdown[pdf,docx,pptx,xlsx]'
+python -m pip install 'markitdown[all]'
 ```
 
 > Use markitdown to read the local report.pdf and summarize its key findings. Do not create a separate Markdown file.

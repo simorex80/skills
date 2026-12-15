@@ -7,7 +7,7 @@ Reusable skills for GitHub Copilot CLI, Claude Code, and the Agent Skills CLI (`
 | Skill | Purpose | Guide | Examples |
 | --- | --- | --- | --- |
 | [LLM Wiki](skills/llm-wiki/SKILL.md) | Curate project memory in the current project or a dedicated GitHub repository. | [Guide](docs/llm-wiki.md) | [Prompts and sample memory](examples/llm-wiki/README.md) |
-| [MarkItDown](skills/markitdown/SKILL.md) | Extract, convert, or batch local documents into Markdown using Microsoft's MarkItDown Python API. | [Guide](docs/markitdown.md) | [Prompts](examples/markitdown/prompts.md) |
+| [MarkItDown](skills/markitdown/SKILL.md) | Extract, convert, or batch local files into Markdown, with opt-in URL, YouTube and cloud operations. | [Guide](docs/markitdown.md) | [Prompts](examples/markitdown/prompts.md) |
 
 ## Install
 
