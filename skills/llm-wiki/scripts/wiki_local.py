@@ -88,6 +88,16 @@ class LocalWiki:
             return {"content": None, "version": None}
         return {"content": data.decode("utf-8"), "version": hashlib.sha256(data).hexdigest()}
 
+    def versions(self, paths: list[str]) -> dict[str, str | None]:
+        """Return the SHA-256 of each path, or None when absent, for an apply expected map."""
+        if not paths or len(paths) > model.MAX_CHANGES:
+            raise model.WikiError(f"Request between 1 and at most {model.MAX_CHANGES} paths.")
+        result = {}
+        for name in paths:
+            data = self._read_bytes_if_present(name)
+            result[name] = None if data is None else hashlib.sha256(data).hexdigest()
+        return result
+
     def lint(self) -> dict:
         return model.lint_report(set(self.list_files()), self.read)
 

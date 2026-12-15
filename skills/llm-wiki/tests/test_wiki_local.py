@@ -157,6 +157,29 @@ class LocalWikiTest(unittest.TestCase):
         with self.assertRaises(model.WikiError):
             self.local.read_with_version("wiki/overview.md")
 
+    def test_versions_reports_each_path_for_an_expected_map(self):
+        self.local.init()
+        asset = self.root / "raw" / "assets" / "deck.pptx"
+        asset.parent.mkdir(parents=True)
+        asset.write_bytes(b"\x00\xffbinary")
+        log = (self.root / "wiki" / "log.md").read_bytes()
+        self.assertEqual(self.local.versions(["wiki/log.md", "wiki/overview.md", "raw/assets/deck.pptx"]), {
+            "wiki/log.md": hashlib.sha256(log).hexdigest(),
+            "wiki/overview.md": None,
+            "raw/assets/deck.pptx": hashlib.sha256(b"\x00\xffbinary").hexdigest(),
+        })
+        plan = self.plan()
+        self.assertEqual(self.local.versions(list(plan["upsert"])), plan["expected"])
+
+    def test_versions_rejects_unsafe_directory_and_oversized_requests(self):
+        self.local.init()
+        (self.root / "wiki" / "overview.md").mkdir()
+        for paths in (["../outside.md"], ["wiki/overview.md"], []):
+            with self.subTest(paths=paths), self.assertRaises(model.WikiError):
+                self.local.versions(paths)
+        with self.assertRaisesRegex(model.WikiError, "at most"):
+            self.local.versions([f"wiki/p{i}.md" for i in range(model.MAX_CHANGES + 1)])
+
     def test_redirected_ancestor_is_rejected(self):
         outside = self.root.parent.parent / "outside"
         outside.mkdir()
@@ -232,6 +255,9 @@ class LocalCliTest(unittest.TestCase):
             })
             original = run("read", "wiki/log.md")
             self.assertEqual(original, raw.decode("utf-8").replace("\r\n", "\n"))
+            self.assertEqual(json.loads(run("versions", "wiki/log.md", "wiki/overview.md")), {
+                "wiki/log.md": versioned["version"], "wiki/overview.md": None,
+            })
             self.assertIn("wiki/log.md", json.loads(run("list")))
             self.assertNotIn("sha", json.loads(run("lint")))
             plan = {

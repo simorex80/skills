@@ -48,6 +48,21 @@ class LocalParityTests(unittest.TestCase):
             self.assertEqual(parity.convert_local_stream(io.BytesIO(b"fixture"), "BOOK.XLS"), "row")
         self.assertEqual(convert.call_args.args[2], "XlsConverter")
 
+    def test_docx_comments_are_opt_in(self):
+        with patch.object(parity, "_convert_builtin", return_value="doc") as convert:
+            parity.convert_local_stream(io.BytesIO(b"fixture"), "notes.docx")
+            self.assertNotIn("style_map", convert.call_args.kwargs)
+            parity.convert_local_stream(io.BytesIO(b"fixture"), "notes.docx", include_comments=True)
+            self.assertEqual(convert.call_args.kwargs["style_map"], parity.DOCX_COMMENTS_STYLE_MAP)
+            parity.convert_local_stream(io.BytesIO(b"fixture"), "deck.pptx", include_comments=True)
+            self.assertNotIn("style_map", convert.call_args.kwargs)
+
+    def test_archive_forwards_docx_comment_option(self):
+        stream = archive([("notes.docx", b"fixture")])
+        with patch.object(parity, "_convert_builtin", return_value="doc") as convert:
+            parity.convert_local_stream(stream, "sample.zip", include_comments=True)
+        self.assertEqual(convert.call_args.kwargs["style_map"], parity.DOCX_COMMENTS_STYLE_MAP)
+
     def test_local_audio_only_reads_metadata(self):
         with patch.dict(sys.modules, {"markitdown.converters._exiftool": SimpleNamespace(
             exiftool_metadata=lambda stream, **kwargs: {"Title": "Fixture", "Ignored": "value"}
