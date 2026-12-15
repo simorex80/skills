@@ -4,6 +4,8 @@ All notable changes to this repository are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Changed
 - Standardized the LLM Wiki skill and plugin identifier on `llm-wiki`. Existing installations require a fresh install under the new identifier.
 - Renamed the [Marketplace tests workflow](.github/workflows/marketplace-tests.yml) and its `Marketplace tests passed` check. The workflow now discovers offline unittest suites for distributed skills, in addition to the existing runtime matrices and smoke tests.
