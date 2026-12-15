@@ -23,6 +23,7 @@ from parity import FORMATS, MAX_OUTPUT_BYTES, MAX_SOURCE_BYTES
 MAX_BATCH_FILES = 100
 DEFAULT_TIMEOUT = 60
 MAX_TIMEOUT = 300
+LOCAL_OPERATIONS = ("local", "local-comments")
 
 
 class ConversionError(Exception):
@@ -93,7 +94,7 @@ def _run_worker(source: Path | str, temporary: Path, timeout: int,
         raise ConversionError(f"Markdown exceeds {MAX_OUTPUT_BYTES} byte limit.")
     if not temporary.read_text(encoding="utf-8").strip():
         hint = (" (the source may require OCR)"
-                if operation == "local" and Path(source).suffix.lower() == ".pdf" else "")
+                if operation in LOCAL_OPERATIONS and Path(source).suffix.lower() == ".pdf" else "")
         raise ConversionError(f"Empty Markdown{hint}.")
 
 
@@ -118,11 +119,12 @@ def _worker(source: Path | str, temporary: Path, operation: str = "local",
     """Dispatch a validated operation in the timeout-controlled subprocess."""
     try:
         _limit_worker_resources()
-        if operation in {"local", "cloud"}:
+        if operation in {"local", "local-comments", "cloud"}:
             path = Path(source)
             with path.open("rb") as stream:
-                markdown = (parity.convert_local_stream(stream, path.name) if operation == "local"
-                            else parity.cloud(provider, stream, path.name))
+                markdown = (parity.cloud(provider, stream, path.name) if operation == "cloud"
+                            else parity.convert_local_stream(
+                                stream, path.name, include_comments=operation == "local-comments"))
         elif operation == "fetch":
             markdown = parity.fetch(str(source))
         elif operation == "youtube":
@@ -137,16 +139,21 @@ def _worker(source: Path | str, temporary: Path, operation: str = "local",
         temporary.write_bytes(content)
         return 0
     except Exception as exc:
-        detail = f": {exc}" if operation == "local" or isinstance(exc, parity.InputError) else ""
+        detail = f": {exc}" if operation in LOCAL_OPERATIONS or isinstance(exc, parity.InputError) else ""
         print(f"{type(exc).__name__}{detail}", file=sys.stderr)
         return 1
 
 
-def extract(workspace: Path, source_value: str, timeout: int = DEFAULT_TIMEOUT) -> str:
+def _local_operation(include_comments: bool) -> tuple[str, ...]:
+    return ("local-comments",) if include_comments else ()
+
+
+def extract(workspace: Path, source_value: str, timeout: int = DEFAULT_TIMEOUT,
+            include_comments: bool = False) -> str:
     source = source_path(workspace, source_value)
     with TemporaryDirectory(prefix="markitdown-") as directory:
         temporary = Path(directory) / "result.md"
-        _run_worker(source, temporary, timeout)
+        _run_worker(source, temporary, timeout, *_local_operation(include_comments))
         return temporary.read_text(encoding="utf-8")
 
 
@@ -219,7 +226,7 @@ def _publish(temporary: Path, destination: Path) -> None:
 
 
 def convert(workspace: Path, source_value: str, destination_value: str | None = None,
-            timeout: int = DEFAULT_TIMEOUT) -> Path:
+            timeout: int = DEFAULT_TIMEOUT, include_comments: bool = False) -> Path:
     source = source_path(workspace, source_value)
     destination = destination_path(workspace, destination_value or str(source.with_suffix(".md")))
     if os.path.lexists(destination):
@@ -229,7 +236,7 @@ def convert(workspace: Path, source_value: str, destination_value: str | None = 
         destination = destination_path(workspace, str(destination))
         with TemporaryDirectory(prefix=".markitdown-", dir=destination.parent) as directory:
             temporary = Path(directory) / "result.md"
-            _run_worker(source, temporary, timeout)
+            _run_worker(source, temporary, timeout, *_local_operation(include_comments))
             _publish(temporary, destination)
     except BaseException:
         _remove_empty_parents(created)
@@ -238,7 +245,8 @@ def convert(workspace: Path, source_value: str, destination_value: str | None = 
 
 
 def batch(workspace: Path, input_dir: str, output_dir: str, recursive: bool = False,
-          timeout: int = DEFAULT_TIMEOUT, skip_existing: bool = False) -> dict:
+          timeout: int = DEFAULT_TIMEOUT, skip_existing: bool = False,
+          keep_extension: bool = False, include_comments: bool = False) -> dict:
     directory = (workspace / local_path(input_dir)).resolve(strict=True)
     if not directory.is_relative_to(workspace) or not directory.is_dir():
         raise ConversionError("Input directory must be inside the workspace.")
@@ -251,14 +259,18 @@ def batch(workspace: Path, input_dir: str, output_dir: str, recursive: bool = Fa
     sources = [p for p in candidates if p.is_file() and p.suffix.lower() in FORMATS - {".md"}]
     # Two distinct formats can map to the same Markdown destination.
     # Reject the whole batch before publishing any output.
+    def markdown_name(relative: Path) -> Path:
+        return relative.with_name(relative.name + ".md") if keep_extension else relative.with_suffix(".md")
+
     destinations: dict[str, Path] = {}
     for entry in sources:
-        target = str(entry.relative_to(directory).with_suffix(".md")).casefold()
+        target = str(markdown_name(entry.relative_to(directory))).casefold()
         if target in destinations:
             other = destinations[target]
+            hint = "" if keep_extension else " Use --keep-extension to write <name>.<ext>.md."
             raise ConversionError(
                 f"Batch destination collision: {other.relative_to(directory)} and "
-                f"{entry.relative_to(directory)}."
+                f"{entry.relative_to(directory)}.{hint}"
             )
         destinations[target] = entry
     if len(sources) > MAX_BATCH_FILES:
@@ -266,12 +278,12 @@ def batch(workspace: Path, input_dir: str, output_dir: str, recursive: bool = Fa
     summary: dict = {"converted": [], "skipped": [], "failed": []}
     for entry in sources:
         relative = entry.relative_to(directory)
-        destination = target_root / relative.with_suffix(".md")
+        destination = target_root / markdown_name(relative)
         try:
             if skip_existing and os.path.lexists(destination_path(workspace, str(destination))):
                 summary["skipped"].append(destination.relative_to(workspace).as_posix())
                 continue
-            path = convert(workspace, str(entry), str(destination), timeout)
+            path = convert(workspace, str(entry), str(destination), timeout, include_comments)
             summary["converted"].append(path.relative_to(workspace).as_posix())
         except (ConversionError, OSError, ValueError) as exc:
             summary["failed"].append({"source": relative.as_posix(), "error": str(exc)})
@@ -300,23 +312,32 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("--recursive", action="store_true")
             command.add_argument("--skip-existing", action="store_true",
                                  help="Report existing destinations as skipped instead of failed.")
+            command.add_argument("--keep-extension", action="store_true",
+                                 help="Write <name>.<ext>.md so same-named sources do not collide.")
         else:
             if name == "cloud":
                 command.add_argument("provider", choices=parity.PROVIDERS)
             command.add_argument("source")
             if name == "convert":
                 command.add_argument("--output")
+        if name in ("extract", "convert", "batch"):
+            command.add_argument("--include-comments", action="store_true",
+                                 help="Keep Word (.docx) comments as footnote-style notes.")
     args = parser.parse_args(argv)
     try:
         workspace = Path.cwd().resolve()
         if args.command == "extract":
-            sys.stdout.buffer.write(extract(workspace, args.source, args.timeout).encode("utf-8"))
+            markdown = extract(workspace, args.source, args.timeout, args.include_comments)
+            sys.stdout.buffer.write(markdown.encode("utf-8"))
         elif args.command == "convert":
-            destination = convert(workspace, args.source, args.output, args.timeout)
+            destination = convert(workspace, args.source, args.output, args.timeout,
+                                  args.include_comments)
             sys.stdout.buffer.write(f"{destination}{os.linesep}".encode("utf-8"))
         elif args.command == "batch":
             result = batch(workspace, args.directory, args.output_dir,
-                           recursive=args.recursive, timeout=args.timeout, skip_existing=args.skip_existing)
+                           recursive=args.recursive, timeout=args.timeout,
+                           skip_existing=args.skip_existing, keep_extension=args.keep_extension,
+                           include_comments=args.include_comments)
             summary = json.dumps(result, ensure_ascii=False)
             sys.stdout.buffer.write(f"{summary}{os.linesep}".encode("utf-8"))
             return 1 if result["failed"] else 0

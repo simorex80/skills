@@ -427,6 +427,81 @@ class TestConvert(unittest.TestCase):
         worker.assert_not_called()
         self.assertFalse((self.workspace / "output").exists())
 
+    def test_batch_collision_suggests_keep_extension(self):
+        folder = self.workspace / "input"
+        folder.mkdir()
+        (folder / "same.html").touch()
+        (folder / "same.txt").touch()
+        with self.assertRaisesRegex(converter.ConversionError, "--keep-extension"):
+            converter.batch(self.workspace, "input", "output")
+
+    def test_batch_keep_extension_avoids_collision(self):
+        folder = self.workspace / "input"
+        (folder / "sub").mkdir(parents=True)
+        (folder / "same.html").touch()
+        (folder / "same.txt").touch()
+        (folder / "sub" / "deck.pptx").touch()
+        with patch.object(converter, "_run_worker", side_effect=self.fake_worker):
+            result = converter.batch(self.workspace, "input", "output",
+                                     recursive=True, keep_extension=True)
+        self.assertEqual(result["failed"], [])
+        self.assertEqual(sorted(result["converted"]), [
+            "output/same.html.md", "output/same.txt.md", "output/sub/deck.pptx.md"])
+
+    def test_batch_keep_extension_still_rejects_case_collision(self):
+        folder = self.workspace / "input"
+        folder.mkdir()
+        (folder / "a.txt").touch()
+        (folder / "A.TXT").touch()
+        if len(list(folder.iterdir())) < 2:
+            self.skipTest("case-insensitive filesystem")
+        with patch.object(converter, "_run_worker") as worker:
+            with self.assertRaisesRegex(converter.ConversionError, "collision"):
+                converter.batch(self.workspace, "input", "output", keep_extension=True)
+        worker.assert_not_called()
+
+    def test_include_comments_selects_comment_operation(self):
+        calls = []
+        def worker(source, target, timeout, operation="local"):
+            calls.append(operation)
+            self.fake_worker(source, target, timeout)
+        with patch.object(converter, "_run_worker", side_effect=worker):
+            converter.extract(self.workspace, self.source.name)
+            converter.extract(self.workspace, self.source.name, include_comments=True)
+            converter.convert(self.workspace, self.source.name, "with.md", include_comments=True)
+            folder = self.workspace / "input"
+            folder.mkdir()
+            (folder / "a.docx").touch()
+            converter.batch(self.workspace, "input", "output", include_comments=True)
+        self.assertEqual(calls, ["local", "local-comments", "local-comments", "local-comments"])
+
+    def test_include_comments_cli_flags(self):
+        with patch.object(converter, "extract", return_value="# x") as extract, \
+             patch.object(Path, "cwd", return_value=self.workspace), \
+             patch("sys.stdout", io.TextIOWrapper(io.BytesIO(), encoding="utf-8")):
+            self.assertEqual(converter.main(["extract", "--include-comments", "a.docx"]), 0)
+        self.assertTrue(extract.call_args.args[3])
+        with patch.object(converter, "batch", return_value={"converted": [], "skipped": [], "failed": []}) as batch, \
+             patch.object(Path, "cwd", return_value=self.workspace), \
+             patch("sys.stdout", io.TextIOWrapper(io.BytesIO(), encoding="utf-8")):
+            self.assertEqual(converter.main(["batch", "in", "--output-dir", "out",
+                                             "--keep-extension", "--include-comments"]), 0)
+        self.assertTrue(batch.call_args.kwargs["keep_extension"])
+        self.assertTrue(batch.call_args.kwargs["include_comments"])
+        for argv in (["fetch", "--include-comments", "https://example.com"],
+                     ["convert", "--keep-extension", "a.docx"]):
+            with self.subTest(argv=argv), patch("sys.stderr", io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    converter.main(argv)
+                self.assertEqual(raised.exception.code, 2)
+
+    def test_worker_forwards_comment_operation(self):
+        target = self.workspace / "result.md"
+        with patch.object(converter.parity, "convert_local_stream", return_value="# x") as convert, \
+                patch.object(converter, "_limit_worker_resources"):
+            self.assertEqual(converter._worker(self.source, target, "local-comments"), 0)
+        self.assertTrue(convert.call_args.kwargs["include_comments"])
+
     def test_timeout_validation(self):
         for invalid in ("0", "301", "non-number"):
             with self.assertRaises(argparse.ArgumentTypeError):

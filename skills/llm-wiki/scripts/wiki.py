@@ -37,6 +37,8 @@ def _local_main(argv: list[str]) -> int:
     read = commands.add_parser("read")
     read.add_argument("path")
     read.add_argument("--with-version", action="store_true", help="Return JSON with content and its version.")
+    versions = commands.add_parser("versions", help="Print the expected-version map for paths.")
+    versions.add_argument("paths", nargs="+")
     commands.add_parser("apply").add_argument("--plan", required=True, help="UTF-8 JSON file, or - for stdin.")
     args = parser.parse_args(argv)
     try:
@@ -46,6 +48,8 @@ def _local_main(argv: list[str]) -> int:
                 print(json.dumps(local.read_with_version(args.path)))
             else:
                 sys.stdout.buffer.write(local.read(args.path).encode("utf-8"))
+        elif args.command == "versions":
+            print(json.dumps(local.versions(args.paths)))
         elif args.command == "apply":
             print(json.dumps(local.apply(_load_plan(args.plan))))
         else:

@@ -6,14 +6,23 @@ function Find-Interpreter([string]$name) {
         Select-Object -First 1 -ExpandProperty Source
 }
 
-$executable = Find-Interpreter python
 $prefix = @()
-if (!$executable -or $executable -like '*\Microsoft\WindowsApps\python.exe') {
-    $executable = Find-Interpreter py
-    $prefix = @('-3')
-}
-if (!$executable) {
-    throw 'MarkItDown requires Python 3.10+ on PATH (python or py).'
+if ($env:MARKITDOWN_PYTHON) {
+    # Explicit interpreter, for example the Python of a pipx or virtual environment.
+    $executable = $env:MARKITDOWN_PYTHON
+    if (![System.IO.Path]::IsPathRooted($executable) -or !(Test-Path -LiteralPath $executable -PathType Leaf)) {
+        [Console]::Error.WriteLine('MARKITDOWN_PYTHON must be an absolute path to an existing Python executable.')
+        exit 127
+    }
+} else {
+    $executable = Find-Interpreter python
+    if (!$executable -or $executable -like '*\Microsoft\WindowsApps\python.exe') {
+        $executable = Find-Interpreter py
+        $prefix = @('-3')
+    }
+    if (!$executable) {
+        throw 'MarkItDown requires Python 3.10+ on PATH (python or py), or MARKITDOWN_PYTHON.'
+    }
 }
 
 $arguments = $prefix + (Join-Path $PSScriptRoot 'convert.py') + $args

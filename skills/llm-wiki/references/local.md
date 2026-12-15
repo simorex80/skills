@@ -12,6 +12,7 @@ local --root "<wiki-root>" init
 local --root "<wiki-root>" list
 local --root "<wiki-root>" read wiki/index.md
 local --root "<wiki-root>" read wiki/index.md --with-version
+local --root "<wiki-root>" versions wiki/index.md wiki/log.md raw/new.md
 local --root "<wiki-root>" lint
 local --root "<wiki-root>" apply --plan "<plan-file>"
 ```
@@ -24,6 +25,10 @@ For an authorized write, read the current index, log, manifest and relevant
 pages. Use `read <path> --with-version` for every path you plan to change
 to obtain the content and its SHA-256 version together. For a
 missing path both JSON values are `null`; other read errors are not absence.
+For paths whose content you will not edit (new files, deletions, or many
+pages), `versions <path>...` prints the JSON `expected` map directly, with
+`null` for absent paths; it accepts at most 100 paths. Run it before
+preparing the changes, not after, so that a concurrent edit is detected.
 
 Add a required `expected` object to the V1 change plan. It must contain
 exactly the paths in `upsert` and `delete`. Use the version returned with the

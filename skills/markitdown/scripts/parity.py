@@ -26,6 +26,8 @@ LOCAL_CONVERTERS = {
 }
 FORMATS = frozenset((*LOCAL_CONVERTERS, *AUDIO_EXTENSIONS, ".zip"))
 PROVIDERS = ("transcribe", "describe", "ocr", "azure-document", "azure-content")
+# Mammoth drops Word comments unless the style map routes comment references.
+DOCX_COMMENTS_STYLE_MAP = "comment-reference => sup"
 
 
 class InputError(ValueError):
@@ -53,8 +55,8 @@ def _convert_builtin(stream, filename, converter, url=None, mimetype=None,
     return result
 
 
-def convert_local_stream(stream: BinaryIO, filename: str) -> str:
-    return _local(stream, filename, [MAX_SOURCE_BYTES, 1000], 0)
+def convert_local_stream(stream: BinaryIO, filename: str, include_comments: bool = False) -> str:
+    return _local(stream, filename, [MAX_SOURCE_BYTES, 1000], 0, include_comments)
 
 
 def _exiftool_path() -> str:
@@ -64,7 +66,8 @@ def _exiftool_path() -> str:
     return executable
 
 
-def _local(stream: BinaryIO, filename: str, budget: list[int], depth: int) -> str:
+def _local(stream: BinaryIO, filename: str, budget: list[int], depth: int,
+           include_comments: bool = False) -> str:
     extension = PurePosixPath(filename).suffix.lower()
     if extension in AUDIO_EXTENSIONS:
         from markitdown.converters._exiftool import exiftool_metadata
@@ -81,6 +84,8 @@ def _local(stream: BinaryIO, filename: str, budget: list[int], depth: int) -> st
             return _convert_builtin(stream, filename, converter, exiftool_path=_exiftool_path())
         if converter == "PlainTextConverter":
             return _convert_builtin(stream, filename, converter, mimetype="text/plain")
+        if converter == "DocxConverter" and include_comments:
+            return _convert_builtin(stream, filename, converter, style_map=DOCX_COMMENTS_STYLE_MAP)
         return _convert_builtin(stream, filename, converter)
     if depth >= 4:
         raise ValueError("Archive nesting exceeds four levels.")
@@ -108,7 +113,7 @@ def _local(stream: BinaryIO, filename: str, budget: list[int], depth: int) -> st
             budget[0] -= len(content)
             if budget[0] < 0:
                 raise ValueError("Archive exceeds the limit on expanded bytes.")
-            text = _local(io.BytesIO(content), path.name, budget, depth + 1)
+            text = _local(io.BytesIO(content), path.name, budget, depth + 1, include_comments)
             if text.strip():
                 section = f"## File: {name!r}\n\n{text}\n\n"
                 output_size += len(section.encode("utf-8"))

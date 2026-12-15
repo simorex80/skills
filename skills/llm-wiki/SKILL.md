@@ -92,6 +92,18 @@ wiki. For local `apply`, include the `expected` map described in the
 Lint checks structure; it does not prove factual accuracy. The GitHub backend
 does not create repositories or their first branch.
 
+- Plans carry UTF-8 text only. Convert binary documents to Markdown first
+  (for example with the markitdown skill) and store the Markdown under
+  `raw/`; copy binary attachments into `raw/assets/` outside the plan, with
+  the user's authorization.
+- Sources sit directly under `raw/`; nested folders other than `raw/assets/`
+  are rejected. Encode the hierarchy in the file name, such as
+  `raw/policy-v0-3-ai-governance.md`.
+- Raw sources are immutable. Ingest a revised document under a new name and
+  record in its summary which earlier source it supersedes.
+- A plan holds at most 100 changes. Split large ingests into several plans,
+  each with its own log entry.
+
 ## Troubleshooting
 
 If the helper reports a stale local version or a moved GitHub branch, reread

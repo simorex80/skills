@@ -16,9 +16,9 @@ try {
         throw 'Python 3.10+ (python or py -3) is required on PATH.'
     }
 
+    # A simple function (no param block) keeps arguments such as -p and -v away from PowerShell's common parameters.
     function Invoke-Python {
-        param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
-        & $pyCmd @pyArgs @Arguments
+        & $pyCmd @pyArgs @args
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
         }
