@@ -18,6 +18,9 @@ All notable changes to this repository are documented in this file.
 - `markitdown`: the PowerShell and Bash launchers honour `MARKITDOWN_PYTHON` (absolute interpreter path) for MarkItDown installed via pipx or a virtual environment.
 - `llm-wiki`: local `versions <path>...` command prints the `expected` map for `apply` in a single call.
 
+### Fixed
+- [`scripts/test-all.ps1`](scripts/test-all.ps1) no longer fails on PowerShell 7 with an ambiguous `-p` parameter; `-v` is also passed to `unittest` instead of being consumed as `-Verbose`.
+
 ### Documentation
 - `markitdown`: documented spreadsheet artifacts (`NaN`, `Unnamed: N`, merged cells) and the Windows console UTF-8 workaround.
 - `llm-wiki`: documented conventions for binary sources, flat `raw/` naming, superseding immutable sources, and splitting ingests above 100 changes.
